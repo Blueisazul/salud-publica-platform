@@ -1,0 +1,134 @@
+{
+  "audit_date": "2026-12-01",
+  "source_id": "SRC-01",
+  "dataset_url": "https://www.datosabiertos.gob.pe/dataset/registro-nacional-de-entidades-prestadoras-de-servicios-de-salud-renipress",
+  "dataset_identifier": "1e0be7ce-922c-4a84-a434-619d7d9987f9",
+  "license_pnda": "Open Data Commons Attribution License (ODC-By)",
+  "license_susalud_portal": "Open Data Commons Public Domain Dedication and Licence (PDDL)",
+  "versions_compared": {
+    "previous": {
+      "file": "RENIPRESS_30-10-2026.csv",
+      "url": "https://www.datosabiertos.gob.pe/sites/default/files/RENIPRESS_30-10-2026.csv",
+      "bytes": 19932635,
+      "last_modified_http": "Fri, 30 Oct 2026 15:08:47 GMT",
+      "rows": 36246,
+      "unique_cod_ipress": 36246,
+      "duplicate_cod_ipress": 0
+    },
+    "current": {
+      "file": "RENIPRESS_30-11-2026.csv",
+      "url": "https://www.datosabiertos.gob.pe/sites/default/files/RENIPRESS_30-11-2026.csv",
+      "bytes": 20025579,
+      "last_modified_http": "Mon, 30 Nov 2026 15:19:45 GMT",
+      "rows": 36388,
+      "unique_cod_ipress": 36388,
+      "duplicate_cod_ipress": 0
+    }
+  },
+  "format": {
+    "encoding": "utf-8-sig",
+    "delimiter": ";",
+    "column_count": 31,
+    "schema_identical_between_versions": true,
+    "columns": [
+      "INSTITUCION", "COD_IPRESS", "NOMBRE", "CLASIFICACION", "TIPO_ESTABLECIMIENTO",
+      "DEPARTAMENTO", "PROVINCIA", "DISTRITO", "UBIGEO", "DIRECCION",
+      "CO_DISA", "COD_RED", "COD_MICRORRED", "DISA", "RED", "MICRORED",
+      "COD_UE", "UNIDAD_EJECUTORA", "CATEGORIA", "TELEFONO", "HORARIO",
+      "INICIO_ACTIVIDAD", "ESTADO", "NORTE", "ESTE",
+      "IMAGEN_1", "FE_ACT_IMAGEN_1", "IMAGEN_2", "FE_ACT_IMAGEN_2", "IMAGEN_3", "FE_ACT_IMAGEN_3"
+    ]
+  },
+  "diff_summary": {
+    "snapshot_type": "full_snapshot",
+    "common_ids": 36246,
+    "added_in_nov": 142,
+    "removed_in_nov": 0,
+    "common_ids_with_any_field_changed": 317,
+    "address_changes": 4,
+    "category_changes": 32,
+    "status_changes_total": 104,
+    "status_transitions": {
+      "ACTIVO -> BAJA PROVISIONAL": 43,
+      "BAJA PROVISIONAL -> BAJA DEFINITIVA": 20,
+      "ACTIVO -> CIERRE TEMPORAL DE OFICIO": 16,
+      "CIERRE TEMPORAL DE OFICIO -> ACTIVO": 11,
+      "CIERRE TEMPORAL DE OFICIO -> BAJA PROVISIONAL": 7,
+      "ACTIVO -> BAJA PROVISIONAL DE OFICIO": 3,
+      "ACTIVO -> BAJA DEFINITIVA": 2,
+      "BAJA PROVISIONAL DE OFICIO -> BAJA DEFINITIVA DE OFICIO": 1,
+      "CIERRE TEMPORAL DE PARTE -> BAJA PROVISIONAL": 1
+    },
+    "top_changed_columns": {
+      "ESTADO": 104,
+      "TELEFONO": 95,
+      "HORARIO": 77,
+      "CO_DISA": 75,
+      "DISA": 75,
+      "NOMBRE": 55,
+      "IMAGEN_2": 54,
+      "IMAGEN_1": 53,
+      "IMAGEN_3": 52,
+      "CATEGORIA": 32,
+      "ESTE": 24,
+      "NORTE": 23
+    }
+  },
+  "nov_2026_quality": {
+    "estado_distribution": {
+      "ACTIVO": 27101,
+      "CIERRE TEMPORAL DE OFICIO": 4431,
+      "BAJA DEFINITIVA": 3508,
+      "BAJA PROVISIONAL": 974,
+      "BAJA DEFINITIVA DE OFICIO": 203,
+      "BAJA PROVISIONAL DE OFICIO": 144,
+      "CIERRE TEMPORAL DE PARTE": 27
+    },
+    "coordinates": {
+      "real_mapping_verified": "NORTE=Latitude (WGS84), ESTE=Longitude (WGS84)",
+      "missing_all": 13192,
+      "missing_all_pct": 36.25,
+      "missing_activo": 6967,
+      "missing_activo_pct": 25.71,
+      "valid_peru_bbox": 23189,
+      "valid_peru_bbox_pct": 63.73,
+      "zero_zero": 2,
+      "outside_peru_bbox_suspicious": 5,
+      "non_numeric": 0,
+      "missing_in_activo_by_institution": {
+        "PRIVADO": {"activo": 17086, "missing": 6673, "pct": 39.1},
+        "GOBIERNO REGIONAL": {"activo": 8404, "missing": 136, "pct": 1.6},
+        "MINSA": {"activo": 516, "missing": 32, "pct": 6.2},
+        "ESSALUD": {"activo": 409, "missing": 25, "pct": 6.1},
+        "OTRO": {"activo": 235, "missing": 30, "pct": 12.8},
+        "SANIDAD DEL EJERCITO DEL PERU": {"activo": 150, "missing": 20, "pct": 13.3},
+        "SANIDAD DE LA POLICIA NACIONAL DEL PERU": {"activo": 82, "missing": 1, "pct": 1.2},
+        "SANIDAD DE LA MARINA DE GUERRA DEL PERU": {"activo": 46, "missing": 10, "pct": 21.7}
+      }
+    },
+    "ubigeo": {
+      "empty": 0,
+      "non_6_digit": 0,
+      "invalid_department_prefix": 0,
+      "unique_codes": 1891,
+      "department_name_conflicts": 0,
+      "dep_prov_dist_conflicts": 0
+    },
+    "other_quality_flags": {
+      "categoria_zero_all": 8610,
+      "categoria_zero_activo": 4919,
+      "telefono_empty_all": 70,
+      "telefono_placeholders_activo": 713,
+      "horario_empty_all": 1,
+      "horario_standardized": false,
+      "fe_act_imagen_empty_pct": 94.92
+    },
+    "dictionary_pdf_discrepancies": [
+      "PDF dictionary swaps Latitude/Longitude: defines LONGITUD_NORTE=Longitud and LONGITUD_ESTE=Latitud, whereas actual CSV has NORTE=Latitude and ESTE=Longitude.",
+      "Column names in PDF dictionary (CODIGO_IPRESS, TELEFONO_IPRESS, CATEGORIA_IPRESS, etc.) do not match CSV headers (COD_IPRESS, TELEFONO, CATEGORIA, etc.).",
+      "PDF dictionary lists INICIO_ACTIVIDAD as ddmmaaaa, whereas CSV uses YYYY-MM-DD HH:MM:SS.",
+      "PDF dictionary contains copy/paste typos (NOMBRE described as 8-digit numeric; NOMBRE_MICRORED listed as numeric).",
+      "Integer codes CO_DISA, COD_RED, COD_MICRORRED, COD_UE are serialized with trailing .0 floats in CSV."
+    ]
+  }
+}

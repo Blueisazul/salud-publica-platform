@@ -1,0 +1,36 @@
+# Guía de Contribución — SANVIA
+
+> **Estado:** Línea base inicial creada en Fase F0 (`BLOCK-00`).
+> **Aviso legal pendiente:** La licencia definitiva de SANVIA aún no ha sido seleccionada (`DEC-11` en [docs/decisions/decision-register.md](./docs/decisions/decision-register.md)). Hasta que la licencia sea definida y autorizada por el propietario del proyecto, cualquier contribución externa debe coordinarse previamente con el mantenedor.
+
+## 1. Antes de contribuir
+
+Revisa primero la documentación fundacional para entender los límites, principios y estado actual del proyecto:
+
+1. [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md) — Identidad, alcance, límites no clínicos y principios rectores.
+2. [ROADMAP.md](./ROADMAP.md) — Fases F0–F9, dependencias y criterios de aceptación.
+3. [ARCHITECTURE.md](./ARCHITECTURE.md) — Estado arquitectónico actual (sin stack implementado en F0).
+4. [docs/decisions/decision-register.md](./docs/decisions/decision-register.md) — Decisiones abiertas pendientes de investigación y ADR.
+5. [SECURITY.md](./SECURITY.md) — Reglas obligatorias sobre secretos y privacidad.
+
+## 2. Forma de trabajo por fases y bloques
+
+- SANVIA avanza de forma ordenada por fases (**F0 a F9**) y bloques con alcance y criterios de aceptación explícitos.
+- **No implementar funcionalidades fuera de la fase autorizada.**
+- **No elegir ni introducir tecnologías críticas por intuición:** toda decisión relevante (`DEC-01` a `DEC-14`) debe respaldarse con investigación (F1) y registrarse mediante un *Architecture Decision Record* (ADR) en `docs/decisions/`.
+- **Diferenciar hechos de hipótesis:** toda documentación, auditoría o investigación debe respaldarse con evidencia verificable.
+
+## 3. Higiene de Git y calidad de cambios
+
+- Trabajar en cambios pequeños, enfocados y fáciles de revisar; evitar mezclar cambios de alcance distinto.
+- No ejecutar operaciones destructivas sobre historial compartido (`git reset --hard`, `git push --force`) ni eliminar trabajo previo sin autorización explícita.
+- Verificar antes de cualquier commit que:
+  - No haya secretos, credenciales ni datos personales/clínicos (ver [SECURITY.md](./SECURITY.md)).
+  - Los enlaces internos entre documentos Markdown sean válidos y consistentes.
+  - Los cambios relevantes se reflejen en [CHANGELOG.md](./CHANGELOG.md).
+
+## 4. Documentación y rigor editorial
+
+- Mantener claridad y precisión técnica en español (idioma base de la documentación del proyecto).
+- No inventar porcentajes de avance, fechas comprometidas ni resultados de pruebas no ejecutadas.
+- Respetar estrictamente los límites de responsabilidad sanitaria definidos en [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md): SANVIA no ofrece diagnóstico ni consejo médico.

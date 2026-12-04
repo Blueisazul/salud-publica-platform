@@ -1,0 +1,65 @@
+# ==============================================================================
+# SANVIA — .gitignore base (Fase F0, agnóstico de stack)
+# Las reglas específicas de lenguaje/framework se añadirán en F2/F3 tras
+# aprobar los ADRs correspondientes en docs/decisions/decision-register.md.
+# ==============================================================================
+
+# Secretos y variables de entorno locales (nunca commitear en repositorio público)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.jks
+*.keystore
+secrets/
+.secrets/
+credentials*.json
+*service-account*.json
+
+# Logs y archivos temporales
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
+
+# Sistema operativo (Windows / macOS / Linux)
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Trash-*
+
+# Editores e IDEs
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.iml
+*.sublime-project
+*.sublime-workspace
+.project
+.classpath
+.settings/
+
+# Datos locales de prueba o volcados sensibles (evitar exposición accidental)
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.sql.gz
+
+# Muestras externas excluidas del respaldo público (redistribución pendiente de autorización)
+docs/research/source-samples/renipress-dcat-metadata.xml
