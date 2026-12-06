@@ -4,6 +4,59 @@ Este archivo registra cronológicamente los hitos relevantes del proyecto siguie
 
 ## [Unreleased]
 
+### Fase F2 — Segunda Ola de Decisiones Arquitectónicas (`2026-12-05`, propuesta documental; sin código, sin despliegues y F3 bloqueada)
+- **Added**
+  - [docs/architecture/deployment-and-hosting-evaluation.md](./docs/architecture/deployment-and-hosting-evaluation.md): evaluación comparativa con fuentes primarias de alojamiento US\$0 en 5 categorías de coste (`Neon`, `Render`, `Supabase`, `Cloudflare Pages/Workers/R2`, `Oracle Always Free`, `Koyeb`, `PythonAnywhere`, `GitHub Actions`) y topologías bajo mismo dominio vs. dominios separados.
+  - [docs/architecture/publication-and-retention-policy.md](./docs/architecture/publication-and-retention-policy.md): ciclo editorial de 9 etapas con diagrama Mermaid, matriz de estados y transiciones para normativa y establecimientos, política de hashes `SHA-256`, `AuditEvent` *append-only*, backups y protocolo de retirada de emergencia.
+  - Cuatro ADRs técnicos en estado **`Propuesto`**: [ADR-08](./docs/decisions/ADR-08-deployment-and-zero-budget-hosting.md) (`DEC-04`), [ADR-09](./docs/decisions/ADR-09-data-acquisition-and-update-strategy.md) (`DEC-05` y `DEC-14`), [ADR-10](./docs/decisions/ADR-10-cartography-and-map-rendering.md) (`DEC-08`) y [ADR-11](./docs/decisions/ADR-11-publication-retention-and-traceability.md) (`DEC-12` y `DEC-13`).
+- **Changed**
+  - [docs/decisions/decision-register.md](./docs/decisions/decision-register.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [docs/architecture/f2-design-report.md](./docs/architecture/f2-design-report.md), [ROADMAP.md](./ROADMAP.md), [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md) y [README.md](./README.md): actualizados con los `10` ADRs técnicos en estado `Propuesto` (`ADR-02`–`ADR-11`), manteniendo F2 en curso sin cierre, F3 bloqueada, `LICENSE`/`ADR-01` intactos y compuerta IGN sin ejecutar.
+- **Note**
+  - Sin instalaciones, sin descargas de datasets ni ZIP del IGN, sin creación de cuentas externas, sin cambios en GitHub y sin `commit` ni `push`.
+
+### Fase F2 — `DEC-02`: Frontend Desacoplado, Sistema de Diseño SANVIA y Tailwind CSS v4 (`2026-12-04`, propuesta documental; sin instalación ni código funcional)
+- **Added**
+  - [docs/decisions/ADR-07-frontend-architecture.md](./docs/decisions/ADR-07-frontend-architecture.md): `ADR-07` en estado **`Propuesto`** para `DEC-02`, evaluando frontend desacoplado en monorepo bajo mismo dominio vía proxy inverso, comparando `Nuxt 4 + Vue 3 + TypeScript` (híbrido SSR/cliente recomendado), `Vue 3 + TypeScript + Vite` (respaldo estático) y `React 19 + TypeScript`, junto con `Tailwind CSS v4.3.5` (`@tailwindcss/vite`, `MIT`).
+  - [docs/design-system/sanvia-design-system.md](./docs/design-system/sanvia-design-system.md), [design-tokens.md](./docs/design-system/design-tokens.md), [component-guidelines.md](./docs/design-system/component-guidelines.md), [accessibility.md](./docs/design-system/accessibility.md) y [page-specifications.md](./docs/design-system/page-specifications.md): sistema de diseño tokenizado en 5 capas inspirado en la estructura visual de referencia (adaptado a salud pública, corrigiendo `radius.md = 22369600px` a `14px`/`9999px`), paleta semántica con `24/24` pares validados matemáticamente contra WCAG 2.2 AA, guía de componentes con 7 estados interactivos, pruebas de aceptación WCAG 2.2 AA y especificación de páginas y 8 estados generales del MVP.
+- **Changed**
+  - [docs/architecture/ux-ui-and-api-contracts.md](./docs/architecture/ux-ui-and-api-contracts.md): añadida Sección 5 sobre comunicación frontend desacoplado ↔ API bajo mismo dominio, CORS/CSRF, cabeceras de seguridad, variables de entorno, caché HTTP, *rate limiting* y recuperación accesible ante errores de red.
+  - [ARCHITECTURE.md](./ARCHITECTURE.md), [docs/decisions/ADR-02-backend-framework.md](./docs/decisions/ADR-02-backend-framework.md), [docs/architecture/f2-design-report.md](./docs/architecture/f2-design-report.md), [docs/decisions/decision-register.md](./docs/decisions/decision-register.md), [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md), [ROADMAP.md](./ROADMAP.md) y [README.md](./README.md): actualizados para reflejar el frontend independiente propuesto (`ADR-07` / `DEC-02`) y los enlaces a `docs/design-system/`.
+- **Note**
+  - `DEC-02` / `ADR-07` permanecen en estado `Propuesto`; Tailwind CSS está evaluado y especificado (no instalado); no existe aplicación frontend funcional ni se ejecutó `commit` o `push`.
+
+### Fase F2 — Bloque Integral F2: Reconciliación, Arquitectura y Diseño del MVP (`2026-12-04`, solo diseño y documentación; sin código funcional ni stack aprobado)
+- **Added**
+  - [docs/architecture/f2-design-report.md](./docs/architecture/f2-design-report.md): informe integral de diseño F2 (reconciliación, estado observable de GitHub, inventario de respaldo con plan de commits, evaluación OSS C.1–C.6, patrón de conectores de adquisición, estrategia geoespacial e informe de no disponibilidad local de `DISTRITOS_LIMITES.zip` del IGN).
+  - [docs/architecture/data-model.md](./docs/architecture/data-model.md): modelo de datos inicial en 17 entidades, diagrama ER Mermaid, separación crudo/normalizado/validado y reglas de calidad RENIPRESS y Biblioteca Normativa.
+  - [docs/architecture/security-privacy-model.md](./docs/architecture/security-privacy-model.md): modelo de seguridad, RBAC, minimización de datos y matriz proporcional de amenazas del MVP.
+  - [docs/architecture/ux-ui-and-api-contracts.md](./docs/architecture/ux-ui-and-api-contracts.md): flujos UX/UI del Directorio y Biblioteca Normativa y contratos REST `/api/v1/*`.
+  - ADRs técnicos en estado **`Propuesto`** (`5`): [ADR-02](./docs/decisions/ADR-02-backend-framework.md) (`DEC-01`), [ADR-03](./docs/decisions/ADR-03-database-engine.md) (`DEC-03`), [ADR-04](./docs/decisions/ADR-04-geospatial-and-territorial-limits.md) (`DEC-07`), [ADR-05](./docs/decisions/ADR-05-search-strategy.md) (`DEC-09`) y [ADR-06](./docs/decisions/ADR-06-data-model-and-traceability.md) (`DEC-10`).
+- **Changed**
+  - [CONTRIBUTING.md](./CONTRIBUTING.md): eliminada la nota obsoleta de F0 sobre licencia pendiente, reflejando `Apache-2.0` con enlaces a [LICENSE](./LICENSE) y [ADR-01](./docs/decisions/ADR-01-software-license.md).
+  - [ARCHITECTURE.md](./ARCHITECTURE.md): consolidada la arquitectura propuesta del MVP con los 5 diagramas Mermaid exigidos (contexto, componentes, adquisición/validación, entidades y despliegue conceptual).
+  - [docs/decisions/decision-register.md](./docs/decisions/decision-register.md), [ROADMAP.md](./ROADMAP.md), [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md) y [README.md](./README.md): actualizados con los enlaces y estados de `ADR-02`–`ADR-06` (`Propuesto`) y `docs/architecture/`.
+- **Note**
+  - No se aprobó ningún ADR técnico, no se instalaron dependencias, no se implementó código funcional, no se modificó `DEC-11`/`LICENSE`, no se incluyó `renipress-dcat-metadata.xml` y no se realizó `commit` ni `push`.
+
+### Fase F2 — `F2-DEC11`: Formalización de la licencia `Apache-2.0` (`2026-12-04`, gobernanza y documentación; sin implementación funcional)
+- **Added**
+  - [LICENSE](./LICENSE): incorporado el texto oficial íntegro de **Apache License, Version 2.0** (`https://www.apache.org/licenses/LICENSE-2.0.txt`, sin modificaciones ni titularidad de copyright inventada).
+- **Changed**
+  - [docs/decisions/ADR-01-software-license.md](./docs/decisions/ADR-01-software-license.md): actualizado a estado **`Aprobado`** (`2026-12-04`) registrando la adopción de `Apache-2.0` por decisión expresa del propietario, sus consecuencias y la conservación de `MIT` y `AGPL-3.0` como alternativas evaluadas no seleccionadas.
+  - [docs/decisions/decision-register.md](./docs/decisions/decision-register.md): `DEC-11` actualizada a **`Aprobada (con ADR)`** con enlace a `ADR-01` y `LICENSE` (sin alterar los estados abiertos de `DEC-01`–`DEC-10` y `DEC-12`–`DEC-14`).
+  - [README.md](./README.md), [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md), [ARCHITECTURE.md](./ARCHITECTURE.md) y [ROADMAP.md](./ROADMAP.md): reconciliados para reflejar la adopción de `Apache-2.0` en `LICENSE`, preservando ausencia de stack aprobado, ausencia de software funcional, alcance MVP confirmado y controles de seguridad de GitHub a cargo manual del propietario.
+- **Note**
+  - Decisión de gobernanza y documentación únicamente (sin código funcional ni dependencias instaladas). No se creó archivo `NOTICE` por no existir aún código ni avisos de terceros aplicables. Cambios locales pendientes de revisión y commit/push por el propietario.
+
+### Fase F1 → F2 — Respaldo Git verificado, cierre formal de F1, inicio formal de F2 y `ADR-01` propuesto (`2026-12-04`)
+- **Added**
+  - [docs/decisions/ADR-01-software-license.md](./docs/decisions/ADR-01-software-license.md): primer ADR de F2 en estado **`Propuesto`** dedicado a `DEC-11` (licencia del software SANVIA), comparando `Apache-2.0`, `MIT` y `AGPL-3.0` con verificación actualizada de licencias y separación código/datos/documentos/servicios (`DEC-11` permanece abierta y sin archivo `LICENSE`).
+- **Changed**
+  - **Respaldo Git verificado:** Línea base documental F0–F1 (`18` archivos) confirmada en `origin/main` mediante commit `280b2764604ba9ea796a68f9b292beef9bcff152` (`docs: preserve SANVIA F0-F1 baseline and research`), excluyendo `docs/research/source-samples/renipress-dcat-metadata.xml` vía `.gitignore`.
+  - [ROADMAP.md](./ROADMAP.md), [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md), [README.md](./README.md), [ARCHITECTURE.md](./ARCHITECTURE.md) y [docs/decisions/decision-register.md](./docs/decisions/decision-register.md): registrados el **cierre formal de F1** (preservando el veredicto histórico `VIABLE CON CONDICIONES` y todos los bloqueos de F3–F6), el **inicio formal de F2** con `ADR-01` (`Propuesto`) y el estado real de seguridad en GitHub (`main` `protected: false`; *Secret Scanning* y *Push Protection* pendientes de activación manual).
+- **Note**
+  - No se aprobó ninguna licencia, no se creó `LICENSE`, no se aprobó ningún stack tecnológico y no se implementó código funcional.
+
 ### Transición F1 → F2 — Exclusión de muestra XML condicionada previa al respaldo Git (`2026-12-04`)
 - **Changed**
   - [.gitignore](./.gitignore): añadida regla específica para excluir `docs/research/source-samples/renipress-dcat-metadata.xml` del respaldo público en Git (conservando la copia local sin eliminarla y sin ignorar el resto de `source-samples/`).

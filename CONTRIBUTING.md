@@ -1,7 +1,7 @@
 # Guía de Contribución — SANVIA
 
-> **Estado:** Línea base inicial creada en Fase F0 (`BLOCK-00`).
-> **Aviso legal pendiente:** La licencia definitiva de SANVIA aún no ha sido seleccionada (`DEC-11` en [docs/decisions/decision-register.md](./docs/decisions/decision-register.md)). Hasta que la licencia sea definida y autorizada por el propietario del proyecto, cualquier contribución externa debe coordinarse previamente con el mantenedor.
+> **Estado:** Actualizada en Fase F2 (`2026-12-04`) tras la aprobación de `DEC-11` (`Apache-2.0`); conserva las normas fundacionales establecidas en Fase F0 (`BLOCK-00`).
+> **Licencia del proyecto (`DEC-11` aprobada):** El código fuente de SANVIA se publica bajo **Apache License 2.0 (`Apache-2.0`)**, formalizada en [LICENSE](./LICENSE) y aprobada en [docs/decisions/ADR-01-software-license.md](./docs/decisions/ADR-01-software-license.md). Las contribuciones de código quedan sujetas a los términos de `Apache-2.0` (Sec. 5); los conjuntos de datos oficiales (`ODC-By`/`ODbL`), documentos normativos (`D.L. N.° 822`) y servicios externos conservan sus propias licencias y restricciones.
 
 ## 1. Antes de contribuir
 
@@ -9,7 +9,7 @@ Revisa primero la documentación fundacional para entender los límites, princip
 
 1. [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md) — Identidad, alcance, límites no clínicos y principios rectores.
 2. [ROADMAP.md](./ROADMAP.md) — Fases F0–F9, dependencias y criterios de aceptación.
-3. [ARCHITECTURE.md](./ARCHITECTURE.md) — Estado arquitectónico actual (sin stack implementado en F0).
+3. [ARCHITECTURE.md](./ARCHITECTURE.md) — Arquitectura conceptual y propuesta de diseño F2 (sin stack implementado ni aprobado todavía).
 4. [docs/decisions/decision-register.md](./docs/decisions/decision-register.md) — Decisiones abiertas pendientes de investigación y ADR.
 5. [SECURITY.md](./SECURITY.md) — Reglas obligatorias sobre secretos y privacidad.
 

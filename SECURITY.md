@@ -1,11 +1,18 @@
 # Política de Seguridad — SANVIA
 
-> **Estado:** Línea base inicial definida en Fase F0 (`BLOCK-00`).
+> **Estado:** Línea base inicial definida en Fase F0 (`BLOCK-00`), actualizada en contexto el `2026-12-06` durante la reconciliación documental de F2 (sin alterar controles ni instrucciones de reporte).
 > **Contexto:** Este repositorio ([Blueisazul/salud-publica-platform](https://github.com/Blueisazul/salud-publica-platform)) es **público**. Toda persona que contribuya debe tratar cualquier archivo agregado al historial de Git como potencialmente visible de forma permanente.
 
 ## 1. Alcance actual
 
-SANVIA se encuentra en la fase **F0 — Auditoría e inicialización** y todavía no cuenta con código ejecutable, servicios desplegados ni dependencias instaladas. Esta política establece los controles preventivos mínimos antes de iniciar investigación (F1), diseño (F2) e implementación (F3+).
+Estado real verificado de fases en el workspace local:
+
+- **F0 (Auditoría e inicialización):** completada y respaldada en `origin/main` (`280b276`).
+- **F1 (Investigación y viabilidad):** cierre formal documentado localmente; el respaldo remoto en GitHub del cierre formal permanece pendiente (en `origin/main` constan los entregables de investigación previos al acta de cierre).
+- **F2 (Arquitectura y diseño funcional):** **en curso, no cerrada** (`ADR-01` / `DEC-11` aprobada localmente; `ADR-02`–`ADR-11` y diseño de seguridad/privacidad en estado `Propuesto`).
+- **F3 (Adquisición y procesamiento):** **bloqueada y no iniciada**.
+
+SANVIA todavía no cuenta con código ejecutable, servicios desplegados ni dependencias instaladas. Esta política mantiene los controles preventivos mínimos vigentes durante F2 y previos a cualquier implementación en F3+.
 
 ## 2. Reglas obligatorias de seguridad en el repositorio
 
@@ -34,4 +41,4 @@ Si detectas una vulnerabilidad, un secreto expuesto accidentalmente o un riesgo 
 
 ## 5. Evolución de esta política
 
-Esta política será ampliada en **F2** (modelo de amenazas, autenticación administrativa, controles de privacidad y cumplimiento) y auditada antes de cualquier publicación en **F9** (ver [ROADMAP.md](./ROADMAP.md) y [docs/audits/BLOCK-00-repository-audit.md](./docs/audits/BLOCK-00-repository-audit.md)).
+El diseño propuesto de seguridad, RBAC, minimización de datos y amenazas del MVP se detalla en [docs/architecture/security-privacy-model.md](./docs/architecture/security-privacy-model.md) (estado **`Propuesto`**, pendiente de aprobación del propietario en F2) y será auditado antes de cualquier publicación en **F9** (ver [ROADMAP.md](./ROADMAP.md) y [docs/audits/BLOCK-00-repository-audit.md](./docs/audits/BLOCK-00-repository-audit.md)).

@@ -1,16 +1,16 @@
 # Roadmap de SANVIA
 
-> **Estado del documento:** Conciliado el `2026-12-03` tras `F1-COHERENCIA` con las decisiones confirmadas del propietario (`DEC-11` diferida al primer ADR de F2 y alcance inicial de F2 confirmado). F1 permanece pendiente de cierre formal y respaldo Git; F2 sigue `PENDIENTE DE AUTORIZACIÓN`.
+> **Estado del documento:** Actualizado el `2026-12-05` tras la **Segunda Ola de Decisiones Arquitectónicas de F2**: F1 cerrada formalmente (`280b276` en `origin/main`), `DEC-11` (`Apache-2.0`) aprobada en [ADR-01](./docs/decisions/ADR-01-software-license.md) y [LICENSE](./LICENSE), y las `12` decisiones activas restantes del MVP documentadas en estado **`Propuesto`** (`ADR-02`–`ADR-11`, `DEC-06` pospuesta). **F2 sigue en curso** pendiente de aprobación expresa del propietario y respaldo Git; **F3 permanece bloqueada y no iniciada**.
 > **Convención:** No se incluyen porcentajes de avance ni fechas estimadas de finalización; el avance se gobierna por criterios de aceptación verificados y autorización expresa entre fases.
 
 ## Resumen de fases
 
 | Fase | Nombre | Dependencias principales | Estado actual |
 | :--- | :--- | :--- | :--- |
-| **F0** | Auditoría e inicialización | Ninguna | **Completada localmente** (cierre documental de `BLOCK-00` verificado; respaldo Git pendiente del propietario) |
-| **F1** | Investigación de fuentes, OSS y viabilidad | Cierre verificado de F0 | **`F1 SUPERADA CON CONDICIONES`** (`6/6` entregables completados localmente; diferimiento de `DEC-11` y alcance inicial de F2 confirmados; pendientes respaldo Git y cierre formal por el propietario) |
-| **F2** | Arquitectura y diseño funcional | Cierre formal de F1 + autorización expresa | **`PENDIENTE DE AUTORIZACIÓN`** (no iniciada; alcance inicial confirmado y `DEC-11` diferida al primer ADR de F2) |
-| **F3** | Adquisición y procesamiento de información | F2 aprobada | **No iniciada** |
+| **F0** | Auditoría e inicialización | Ninguna | **Completada y respaldada** (`BLOCK-00` verificado y publicado en `origin/main`, commit `280b276`) |
+| **F1** | Investigación de fuentes, OSS y viabilidad | Cierre verificado de F0 | **`Cerrada formalmente`** (`2026-12-04`; veredicto histórico preservado: `VIABLE CON CONDICIONES` / `F1 SUPERADA CON CONDICIONES`; `6/6` entregables aceptados y respaldados en `280b276`, excluyendo `renipress-dcat-metadata.xml`) |
+| **F2** | Arquitectura y diseño funcional | Cierre formal de F1 + autorización expresa | **`En curso (pendiente de aprobación)`** (`2026-12-05`; `ADR-01` aprobado; `ADR-02`–`ADR-11` en estado `Propuesto`; pendiente aprobación del propietario, compuerta IGN y respaldo Git) |
+| **F3** | Adquisición y procesamiento de información | F2 cerrada formalmente + ADRs aprobados | **BLOQUEADA / NO INICIADA** |
 | **F4** | Directorio sanitario y georreferenciación | F2, F3 | **No iniciada** |
 | **F5** | Biblioteca documental y gestión normativa | F2, F3 | **No iniciada** |
 | **F6** | Orientación ciudadana | F2, F4, F5 | **No iniciada** |
@@ -34,7 +34,7 @@
   - [README.md](./README.md), [.gitignore](./.gitignore), [SECURITY.md](./SECURITY.md), [CONTRIBUTING.md](./CONTRIBUTING.md), [CHANGELOG.md](./CHANGELOG.md)
 - **Criterios de aceptación:** Repositorio local clonado y vinculado a `origin/main`; historial previo preservado y título `# SANVIA` conservado en `README.md`; hechos diferenciados de hipótesis; riesgos y decisiones pendientes registrados (sin licencia definitiva seleccionada); documentos verificados en existencia, consistencia y enlaces internos; cero funcionalidades implementadas y cero commits/pushes no autorizados.
 - **Riesgos conocidos:** Repositorio público sin protección en `main` ni licencia definida (`DEC-11`); ausencia de herramientas de contenedores/BD/OCR en el host actual.
-- **Estado:** Completada localmente (`BLOCK-00` verificado; pendiente de respaldo Git por el propietario).
+- **Estado:** Completada y respaldada en `origin/main` (`BLOCK-00` verificado; commit `280b2764604ba9ea796a68f9b292beef9bcff152`).
 
 ---
 
@@ -56,15 +56,15 @@
   - [docs/research/geospatial-research.md](./docs/research/geospatial-research.md) (`INV-03` / `F1-04`)
   - [docs/research/competitive-analysis.md](./docs/research/competitive-analysis.md) (`INV-05` / `F1-05`)
   - [docs/research/feasibility-report.md](./docs/research/feasibility-report.md) (`F1-06` — Informe integral de viabilidad)
-- **Criterios de aceptación:** `6/6` entregables de investigación verificados con evidencia primaria; viabilidad del MVP evaluada (`VIABLE CON CONDICIONES`); cero código de producción implementado ni dependencias instaladas. **Decisiones confirmadas por el propietario (`2026-12-03`):** diferimiento expreso de `DEC-11` al primer ADR de F2 (selección de licencia aún abierta) y alcance inicial confirmado de F2. **Pendientes administrativos para cierre formal:** revisión final del propietario, respaldo Git (`commit`/`push`) y autorización expresa de cierre de F1 e inicio de F2.
-- **Riesgos conocidos:** Licencias no verificadas en `GEOMINSA`/`GEOIDEP`/`Gob.pe` guías/`IMAGEN_1..3` y derechos reservados en `REUNIS`; brecha geográfica y duplicidad en RENIPRESS (`25.71%` activos sin coord., `483` clústeres, `20` `>500 km`); necesidad de revisión profesional sanitaria y legal para el piloto de rabia; benchmark OCR y cobertura `2026` de `DISTRITOS_LIMITES.zip` (IGN) pendientes.
-- **Veredicto y estado:** **`F1 SUPERADA CON CONDICIONES`** *(no cerrada formalmente hasta completar respaldo Git y recibir autorización expresa del propietario)*.
+- **Criterios de aceptación:** `6/6` entregables de investigación aceptados y respaldados en `origin/main` (commit `280b2764604ba9ea796a68f9b292beef9bcff152`, `2026-12-04`, excluyendo `docs/research/source-samples/renipress-dcat-metadata.xml` del respaldo público por redistribución pendiente de autorización); veredicto histórico de viabilidad preservado (`VIABLE CON CONDICIONES`); cero código de producción implementado ni dependencias instaladas; diferimiento de `DEC-11` al primer ADR de F2 y alcance inicial de F2 confirmados por el propietario; cierre formal de F1 e inicio de F2 autorizados por el propietario. **Controles de seguridad en GitHub pendientes de activación manual por el propietario:** protección de rama `main` (`protected: false` verificado), *Secret Scanning* y *Push Protection* (no verificables sin sesión administrativa autenticada).
+- **Riesgos conocidos (permanecen vigentes para fases posteriores):** Licencias no verificadas en `GEOMINSA`/`GEOIDEP`/`Gob.pe` guías/`IMAGEN_1..3` y derechos reservados en `REUNIS`; brecha geográfica y duplicidad en RENIPRESS (`25.71%` activos sin coord., `483` clústeres, `20` `>500 km`); necesidad de revisión profesional sanitaria y legal para el piloto de rabia (pospuesto); benchmark OCR y cobertura `2026` de `DISTRITOS_LIMITES.zip` (IGN) pendientes.
+- **Veredicto histórico y estado formal:** **`Cerrada formalmente (`2026-12-04`)`** *(veredicto histórico preservado: `VIABLE CON CONDICIONES` / `F1 SUPERADA CON CONDICIONES`; condiciones y bloqueos de F3–F6 intactos)*.
 
 ---
 
 ## F2 — Arquitectura y diseño funcional
 
-- **Objetivo:** Definir la arquitectura técnica, el modelo de datos canónico y los flujos funcionales y editoriales de SANVIA dentro del alcance inicial confirmado, resolviendo mediante ADRs las decisiones abiertas registradas en [docs/decisions/decision-register.md](./docs/decisions/decision-register.md) (iniciando con **`DEC-11` — Licencia del software** en el primer ADR de F2).
+- **Objetivo:** Definir la arquitectura técnica, el modelo de datos canónico y los flujos funcionales y editoriales de SANVIA dentro del alcance inicial confirmado, resolviendo mediante ADRs las decisiones abiertas registradas en [docs/decisions/decision-register.md](./docs/decisions/decision-register.md) (iniciando con **`ADR-01`** para **`DEC-11` — Licencia del software**).
 - **Alcance inicial confirmado por el propietario (`2026-12-03`):**
 
   | Componente | Decisión confirmada |
@@ -75,13 +75,16 @@
   | OCR masivo | **POSPONER** |
   | Integraciones sin licencia o autorización verificada | **NO IMPLEMENTAR por ahora** |
 
-  *(Este alcance confirmado orienta el diseño futuro de F2, pero **no autoriza todavía la publicación de datos, el piloto antirrábico ni el inicio formal de F2**, ni implica aprobación de stack tecnológico o ADRs.)*
-- **Actividades previstas en F2:** Redacción y aprobación de ADRs (`DEC-11` en el primer ADR de F2 con evaluación jurídica y técnica, seguido de `DEC-01` a `DEC-14`), diseño del modelo de datos con trazabilidad de fuentes y confianza geográfica, diseño de seguridad/privacidad sin PII ciudadana, definición de flujos de validación humana, arquitectura de despliegue y especificación funcional de los módulos incluidos.
-- **Dependencias:** Cierre formal de F1, respaldo Git y autorización expresa del propietario.
-- **Entregables:** Conjunto de ADRs en `docs/decisions/` (incluido el primer ADR para `DEC-11`), `ARCHITECTURE.md` actualizado con diseño aprobado, especificación de modelo de datos, política de publicación/conservación y plan de implementación por bloques.
-- **Criterios de aceptación:** Decisiones críticas (`DEC-01` a `DEC-14`, empezando por `DEC-11`) documentadas con alternativas, implicaciones jurídicas/técnicas y aprobación expresa; controles de privacidad, confianza geográfica y límites de responsabilidad sanitaria integrados en el diseño; estructura de código definida sin ambigüedad.
-- **Riesgos conocidos:** Sobreingeniería para un MVP inicial; elección de tecnologías incompatibles con restricciones de costo o mantenimiento; subestimación del flujo de revisión humana.
-- **Estado:** **`PENDIENTE DE AUTORIZACIÓN`** *(no iniciada)*.
+  *(Este alcance confirmado orienta el diseño de F2, pero **no autoriza todavía la publicación de datos sanitarios, el piloto antirrábico ni la aprobación de un stack tecnológico**.)*
+- **Actividades en curso y previstas en F2:**
+  - Primer ADR completado y **`Aprobado`** (`2026-12-04`): [docs/decisions/ADR-01-software-license.md](./docs/decisions/ADR-01-software-license.md) (`DEC-11`: **`Apache-2.0`**, formalizada en [LICENSE](./LICENSE)).
+  - Diseño integral del MVP y Sistema de Diseño SANVIA redactados en estado **`Propuesto`** (`2026-12-04` a `2026-12-05`): [ARCHITECTURE.md](./ARCHITECTURE.md) (5 diagramas Mermaid), `docs/architecture/` ([f2-design-report.md](./docs/architecture/f2-design-report.md), [data-model.md](./docs/architecture/data-model.md), [security-privacy-model.md](./docs/architecture/security-privacy-model.md), [ux-ui-and-api-contracts.md](./docs/architecture/ux-ui-and-api-contracts.md), [deployment-and-hosting-evaluation.md](./docs/architecture/deployment-and-hosting-evaluation.md), [publication-and-retention-policy.md](./docs/architecture/publication-and-retention-policy.md)), `docs/design-system/` ([sanvia-design-system.md](./docs/design-system/sanvia-design-system.md), [design-tokens.md](./docs/design-system/design-tokens.md), [component-guidelines.md](./docs/design-system/component-guidelines.md), [accessibility.md](./docs/design-system/accessibility.md), [page-specifications.md](./docs/design-system/page-specifications.md)) y **`10` ADRs técnicos en estado `Propuesto`**: [ADR-02](./docs/decisions/ADR-02-backend-framework.md) (`DEC-01`), [ADR-03](./docs/decisions/ADR-03-database-engine.md) (`DEC-03`), [ADR-04](./docs/decisions/ADR-04-geospatial-and-territorial-limits.md) (`DEC-07`), [ADR-05](./docs/decisions/ADR-05-search-strategy.md) (`DEC-09`), [ADR-06](./docs/decisions/ADR-06-data-model-and-traceability.md) (`DEC-10`), [ADR-07](./docs/decisions/ADR-07-frontend-architecture.md) (`DEC-02`), [ADR-08](./docs/decisions/ADR-08-deployment-and-zero-budget-hosting.md) (`DEC-04`), [ADR-09](./docs/decisions/ADR-09-data-acquisition-and-update-strategy.md) (`DEC-05`/`DEC-14`), [ADR-10](./docs/decisions/ADR-10-cartography-and-map-rendering.md) (`DEC-08`) y [ADR-11](./docs/decisions/ADR-11-publication-retention-and-traceability.md) (`DEC-12`/`DEC-13`). (`DEC-06` pospuesta fuera del MVP.)
+  - **Condiciones bloqueantes antes de cerrar F2 y abrir F3:** (1) revisión y aprobación expresa del propietario sobre `ADR-02`–`ADR-11`; (2) respaldo Git (`commit`/`push`) de todos los cambios locales acumulados (riesgo activo de falta de respaldo remoto); (3) configuración manual en GitHub por el propietario (`main` protegida, *Secret Scanning*, *Push Protection*); (4) compuerta de autorización expresa para descargar e inspeccionar `DISTRITOS_LIMITES.zip` del IGN antes de F4.
+- **Dependencias:** Cierre formal de F1, respaldo Git (`280b276` en `origin/main`) y autorización expresa del propietario *(cumplidas el `2026-12-04`)*.
+- **Entregables actuales:** [ADR-01](./docs/decisions/ADR-01-software-license.md) (`Aprobado`) + [LICENSE](./LICENSE), `ADR-02`–`ADR-11` (`Propuesto`), [ARCHITECTURE.md](./ARCHITECTURE.md), `docs/architecture/` y `docs/design-system/` (`Propuesto`).
+- **Criterios de aceptación:** Decisiones críticas (`DEC-01` a `DEC-14`, con `DEC-11` aprobada y `DEC-06` pospuesta) documentadas y expresamente aprobadas por el propietario; controles de privacidad, confianza geográfica y límites de responsabilidad sanitaria integrados en el diseño; estructura de código definida sin ambigüedad; respaldo Git verificado.
+- **Riesgos conocidos:** Cambios locales de F2 aún sin respaldo en `origin/main`; sobreingeniería o límites de alojamiento US\$0 (*cold starts* en Render Free y límite `25 MiB` en Cloudflare Pages para `PMTiles`); cobertura `2026` no verificada de `DISTRITOS_LIMITES.zip` del IGN; controles de seguridad de GitHub pendientes del propietario.
+- **Estado:** **`En curso — pendiente de aprobación (`2026-12-05`)`** *(`ADR-01` aprobado; `ADR-02`–`ADR-11` en estado `Propuesto`; **F2 NO cerrada y F3 bloqueada**)*.
 
 ---
 
@@ -93,7 +96,7 @@
 - **Entregables:** Módulos de ingesta y procesamiento documental/OCR, pruebas automatizadas sobre muestras representativas, registro de linaje de fuentes y documentación operativa.
 - **Criterios de aceptación:** Trazabilidad verificable desde cada registro procesado hasta su documento/fuente original; errores de ingesta y baja confianza OCR detectados y aislados sin sobrescribir datos validados; cobertura de pruebas definida en F2 superada.
 - **Riesgos conocidos:** Errores silenciosos de OCR en tablas o escaneos degradados; caídas o cambios de estructura en fuentes externas; consumo elevado de recursos en procesamiento por lotes.
-- **Estado inicial:** No iniciada.
+- **Estado actual:** **BLOQUEADA / NO INICIADA** *(dependiente del cierre formal de F2 y la aprobación expresa de los ADRs propuestos)*.
 
 ---
 
