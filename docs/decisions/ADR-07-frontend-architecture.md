@@ -4,7 +4,8 @@
 - **Decisión asociada:** `DEC-02` ([docs/decisions/decision-register.md](./decision-register.md))
 - **Fase:** F2 — Arquitectura y diseño funcional
 - **Fecha de redacción:** `2026-12-04`
-- **Estado:** **`Propuesto`** *(pendiente de aprobación expresa del propietario; ningún framework ni Tailwind CSS ha sido instalado ni aprobado definitivamente).*
+- **Fecha de aprobación:** `2026-12-06`
+- **Estado:** **`Aprobado`** *(por decisión expresa del propietario el `2026-12-06` bajo **Paquete 1**: `Vue 3 + TypeScript + Vite + Tailwind CSS v4` + color principal `#4DC6E2`; todavía sin paquetes instalados ni aplicación frontend implementada).*
 
 ---
 
@@ -89,15 +90,13 @@ Todas las herramientas propuestas usan licencias permisivas (`MIT` en `Nuxt`, `V
 2. **Despliegue ([ADR-08](./ADR-08-deployment-and-zero-budget-hosting.md) / `DEC-04`, `Propuesto`):** La selección entre `Nuxt 4` híbrido SSR y el respaldo estático `Vue 3 + TypeScript + Vite` debe decidirse conjuntamente con `ADR-08` (`Topología A` `Cat. 3` sin tarjeta vs. `Topología B` VPS Linux bajo mismo dominio).
 3. **Sistema de diseño:** Toda implementación futura en F6 seguirá [sanvia-design-system.md](../design-system/sanvia-design-system.md), [design-tokens.md](../design-system/design-tokens.md), [component-guidelines.md](../design-system/component-guidelines.md), [accessibility.md](../design-system/accessibility.md) y [page-specifications.md](../design-system/page-specifications.md).
 
-## 12. Recomendación
-Se recomienda adoptar **`Nuxt 4 + Vue 3 + TypeScript + Tailwind CSS v4`** en un **monorepo desacoplado (`backend/` + `frontend/`) servido bajo un mismo dominio vía proxy inverso**, usando **renderizado híbrido** (SSR cacheado para Inicio/Directorio/Fichas/Normativa + isla cliente `<ClientOnly>` para el mapa `PMTiles`).
-
-**Alternativa de respaldo recomendada si en [ADR-08](./ADR-08-deployment-and-zero-budget-hosting.md) (`DEC-04`, `Propuesto`) el propietario aprueba `Topología A` estrictamente estática/sin tarjeta (sin proceso Node persistente):** **`Vue 3 + TypeScript + Vite + Tailwind CSS v4`**, asumiendo como compromiso menor capacidad SEO inicial en fichas dinámicas.
+## 12. Decisión adoptada por el propietario (`2026-12-06` — Paquete 1)
+En coherencia con la aprobación del **Paquete 1** de despliegue US\$0 sin tarjeta ([ADR-08](./ADR-08-deployment-and-zero-budget-hosting.md) — `Topología A`), el propietario aprobó expresamente:
+1. **Stack frontend aprobado:** **`Vue 3 + TypeScript + Vite + Tailwind CSS v4`** (`@tailwindcss/vite`) como aplicación ciudadana independiente en monorepo (`backend/` + `frontend/`), servida como artefacto estático en `Cloudflare Pages` bajo el mismo dominio vía `Cloudflare Workers` (`/api/v1/*` hacia backend REST; `/admin/*` aislado en `Django Admin`). **`Nuxt 4` (híbrido SSR/cliente)** se conserva como ruta evolutiva documentada y compatible a nivel de componentes Vue 3 únicamente si en el futuro se aprueba migrar a `Topología B` (VPS Linux con proceso Node), mientras `React + TypeScript` y `Django Templates + HTMX` quedan descartados.
+2. **Color principal de identidad visual aprobado:** **`#4DC6E2`** (reemplazando la propuesta preliminar `#0F5C6E`). Para garantizar cumplimiento verificable de contraste **WCAG 2.2 AA** sobre fondos claros (`#4DC6E2` logra `9.36:1` con tinta oscura `#121212`, pero solo `2.00:1` con `#FFFFFF`), `#4DC6E2` se emplea como color principal de marca y superficie de acción primaria con texto oscuro `#121212`, complementado con un tono cian oscuro derivado (`#0E6B82`, `6.10:1` sobre `#FFFFFF`) para texto de enlaces y anillo `focus-visible` (ver [design-tokens.md](../design-system/design-tokens.md)).
 
 ## 13. Estado
-**`Propuesto`** *(no aprobado; sin dependencias instaladas ni aplicación frontend generada).*
+**`Aprobado`** (`2026-12-06`, bajo **Paquete 1**; sin dependencias instaladas ni aplicación frontend implementada todavía).
 
-## 14. Decisión pendiente del propietario
-El propietario debe decidir expresamente para cerrar `DEC-02`:
-1. Si aprueba **`Nuxt 4 + Vue 3 + TypeScript + Tailwind CSS v4`** (híbrido SSR/cliente) o prefiere **`Vue 3 + TypeScript + Vite + Tailwind CSS v4`** (SPA estática) o **`React + TypeScript`**.
-2. Si ratifica la paleta semántica propuesta (con acento azul-petróleo cívico `#0F5C6E`) o desea ajustar la identidad cromática antes de F6.
+## 14. Trazabilidad de cierre (`DEC-02`)
+Esta aprobación cierra `DEC-02` dentro del marco del Paquete 1. La migración a `Nuxt 4` SSR requerirá una revisión posterior acoplada a `ADR-08` si el propietario autoriza infraestructura con proceso Node en producción.

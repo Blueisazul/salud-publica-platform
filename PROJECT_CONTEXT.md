@@ -1,7 +1,7 @@
 # Contexto del Proyecto — SANVIA
 
-> **Estado del documento:** Actualizado el `2026-12-05` tras la **Segunda Ola de Decisiones Arquitectónicas de F2** (`ADR-01` aprobado para `DEC-11`; `ADR-02`–`ADR-11` en estado **`Propuesto`**; **F2 sigue en curso** y **F3 bloqueada**).
-> **Última actualización:** 2026-12-05.
+> **Estado del documento:** Actualizado el `2026-12-06` tras la **formalización de decisiones de F2 y transición F2 → F3** (`ADR-01`–`ADR-11` **`Aprobado`** bajo Paquete 1, color principal `#4DC6E2` y Opción 1 para `SUSTITUIDO`; **F2 cerrada formalmente** y **F3 iniciada/autorizada** todavía sin código, dependencias instaladas ni servicios desplegados).
+> **Última actualización:** 2026-12-06.
 
 ## 1. Identidad y estado de continuidad
 
@@ -10,10 +10,11 @@
 - **Jurisdicción inicial verificada en F1:** Perú.
 - **Estado por fases:**
   - **F0 (Auditoría e inicialización):** Completada y respaldada en `origin/main` (commit `280b276`).
-  - **F1 (Investigación y viabilidad):** **`Cerrada formalmente (`2026-12-04`)`** — `6/6` entregables de investigación (`INV-01` a `INV-05` + `F1-06`) aceptados y respaldados en `origin/main` (commit `280b276`, excluyendo `docs/research/source-samples/renipress-dcat-metadata.xml` del respaldo público); veredicto histórico preservado: **`VIABLE CON CONDICIONES`**.
-  - **F2 (Arquitectura y diseño funcional):** **`En curso — pendiente de aprobación (`2026-12-05`)`** — [ADR-01](./docs/decisions/ADR-01-software-license.md) (`DEC-11`: `Apache-2.0`) **`Aprobado`**; diseño completo del MVP (`docs/architecture/*`, `docs/design-system/*`, [ARCHITECTURE.md](./ARCHITECTURE.md)) y **`10` ADRs técnicos** ([ADR-02](./docs/decisions/ADR-02-backend-framework.md)–[ADR-11](./docs/decisions/ADR-11-publication-retention-and-traceability.md)) en estado **`Propuesto`** (`DEC-06` pospuesta). **F2 NO cerrada todavía.**
-  - **F3–F9:** **F3 bloqueada / No iniciada** (sujeta a cierre formal de F2, aprobación de ADRs y compuertas).
-- **Estado técnico real:** Sin código fuente implementado, sin dependencias de aplicación aprobadas o instaladas y sin stack tecnológico definitivo aprobado (`1` ADR de gobernanza/licencia aprobado; `10` ADRs técnicos en estado `Propuesto`; `0` ADRs de stack aprobados).
+  - **F1 (Investigación y viabilidad):** **`Cerrada formalmente y respaldada (`2026-12-04`, respaldo completo en `f503276`)`** — `6/6` entregables de investigación (`INV-01` a `INV-05` + `F1-06`) aceptados y respaldados en `origin/main` (línea base `280b276` y acta de cierre formal en `f503276`, excluyendo `docs/research/source-samples/renipress-dcat-metadata.xml` del respaldo público); veredicto histórico preservado: **`VIABLE CON CONDICIONES`**.
+  - **F2 (Arquitectura y diseño funcional):** **`Cerrada formalmente (`2026-12-06`)`** — Línea base documental reconciliada respaldada en `origin/main` (`f503276`) y decisiones formalizadas por aprobación expresa del propietario: **`11/11` ADRs del MVP aprobados** ([ADR-01](./docs/decisions/ADR-01-software-license.md)–[ADR-11](./docs/decisions/ADR-11-publication-retention-and-traceability.md)), bajo **Paquete 1** (`Django + DRF`, `PostgreSQL + PostGIS`, `17` entidades, `HTTPX/BS4/Pydantic/pandas/pytest`, `Vue 3 + TS + Vite + Tailwind CSS v4`, `MapLibre GL JS + PMTiles` `<25 MiB` + Lista, `Cloudflare Pages/Workers + Render Free Web + Neon Free PostGIS + GitHub Actions`), **color principal `#4DC6E2`** y **Opción 1** para `SUSTITUIDO`; `DEC-06` (OCR masivo) y orientación rabia/mordeduras siguen **pospuestas**.
+  - **F3 (Adquisición y procesamiento):** **`Iniciada / Autorizada (`2026-12-06`)`** — Habilitada con el núcleo arquitectónico aprobado, respetando estrictamente `ADR-01`–`ADR-11`. **Condiciones vigentes:** tareas dependientes de IGN (`DISTRITOS_LIMITES.zip`) siguen **diferidas/bloqueadas**, configuración manual de GitHub sigue **pendiente**, y el inicio de F3 **no** autoriza todavía desplegar servicios, asumir costes ni descargar datos no autorizados.
+  - **F4–F9:** No iniciadas.
+- **Estado técnico real:** **Stack arquitectónico aprobado (`ADR-01`–`ADR-11`)**, pero **todavía sin código fuente implementado, sin dependencias instaladas, sin base de datos desplegada ni servicios operativos**.
 - **Licencia (`DEC-11`):** **`Apache License 2.0 (Apache-2.0)`** — **aprobada por decisión expresa del propietario el `2026-12-04`** en [docs/decisions/ADR-01-software-license.md](./docs/decisions/ADR-01-software-license.md) y formalizada con el texto oficial íntegro en [LICENSE](./LICENSE). Aplica exclusivamente al código fuente de SANVIA (separada de datos `ODC-By`/`ODbL`, normativa bajo `D.L. N.° 822` y servicios externos).
 
 ## 2. Visión y propósito
@@ -69,24 +70,22 @@ Según [docs/research/feasibility-report.md](./docs/research/feasibility-report.
 4. **OSS-first con decisiones formales (ADR):** Ninguna herramienta se integra sin ADR aprobado en F2 ([decision-register.md](./docs/decisions/decision-register.md)).
 5. **Avance controlado por autorización expresa:** Ver [ROADMAP.md](./ROADMAP.md) y [CONTRIBUTING.md](./CONTRIBUTING.md).
 
-## 6. Estado de transición F1 → F2 y acciones pendientes
+## 6. Estado de transición F2 → F3 y condiciones pendientes
 
-- **Hitos completados y verificados (`2026-12-04`):**
-  1. Exclusión de `docs/research/source-samples/renipress-dcat-metadata.xml` del respaldo público vía `.gitignore` (copia local conservada; referencias enlazadas a la fuente oficial PNDA).
-  2. Respaldo Git de la línea base F0–F1 (`18` archivos) publicado y verificado en `origin/main` (commit `280b2764604ba9ea796a68f9b292beef9bcff152`).
-  3. **Cierre formal de F1** (preservando veredicto `VIABLE CON CONDICIONES` y bloqueos de F3–F6), **inicio formal de F2**, **aprobación expresa de `DEC-11` (`Apache-2.0`)** mediante [ADR-01](./docs/decisions/ADR-01-software-license.md) y [LICENSE](./LICENSE), actualización de [CONTRIBUTING.md](./CONTRIBUTING.md), entrega del **diseño completo propuesto del MVP** (`docs/architecture/*`, `docs/design-system/*`, `ADR-02`–`ADR-11` en estado `Propuesto`).
-- **Acciones y compuertas pendientes del propietario antes de cerrar F2 y habilitar F3:**
-  1. **Respaldo Git (riesgo activo sin respaldo remoto):** Revisar y ejecutar o autorizar `commit`/`push` de los archivos acumulados de F1-CIERRE y F2 (inventario en [f2-design-report.md](./docs/architecture/f2-design-report.md)).
-  2. **Controles manuales de seguridad en GitHub:** Configurar protección de la rama `main` (`protected: false`), *Secret Scanning* y *Push Protection*.
-  3. **Aprobación expresa de ADRs técnicos (`10`):** Decidir sobre `ADR-02`–`ADR-11` (`DEC-01`–`DEC-05`, `DEC-07`–`DEC-10`, `DEC-12`–`DEC-14`), especialmente la modalidad de alojamiento US\$0 (`ADR-08`), framework frontend (`ADR-07`) y librería cartográfica (`ADR-10`).
-  4. **Compuerta de autorización del IGN:** Autorizar la descarga e inspección técnica local (fuera de Git) de `DISTRITOS_LIMITES.zip` (`ODC-By`) antes de activar validación punto-en-polígono en F4.
-  5. **Cierre formal de F2 y autorización expresa de inicio de F3** (**F3 continúa bloqueada**).
+- **Hitos completados y verificados (`2026-12-04` a `2026-12-06`):**
+  1. Exclusión permanente de `docs/research/source-samples/renipress-dcat-metadata.xml` vía `.gitignore` (copia local conservada).
+  2. Respaldo Git de la línea base F0–F1 (`280b276`) y de la documentación reconciliada de F2 (`f503276af9af6de88bc7370d61dbeac57cd16bca`, `Apache-2.0` detectada en GitHub).
+  3. **Aprobación expresa de `ADR-01`–`ADR-11`** (`DEC-11` el `2026-12-04`; `DEC-01`–`DEC-05`, `DEC-07`–`DEC-10`, `DEC-12`–`DEC-14`, **Paquete 1**, color **`#4DC6E2`** y **Opción 1 `SUSTITUIDO`** el `2026-12-06`), **cierre formal de F2** e **inicio autorizado de F3**.
+- **Pendientes y compuertas que siguen abiertas durante F3:**
+  1. **Controles manuales de seguridad en GitHub (PENDIENTE):** Protección de la rama `main` (`protected: false`), *Secret Scanning* y *Push Protection* a cargo del propietario.
+  2. **Compuerta del IGN (DIFERIDA / BLOQUEADA para F4):** Descarga e inspección técnica local de `DISTRITOS_LIMITES.zip` (`ODC-By`) expresamente diferida; no descargar ni incorporar sin autorización posterior.
+  3. **Restricciones operativas de F3:** El inicio de F3 autoriza estructurar y desarrollar el pipeline conforme a `ADR-01`–`ADR-11` en el siguiente bloque técnico, pero **no** autoriza desplegar servicios externos, asumir costes ni descargar datos no autorizados.
 
 ## 7. Documentación relacionada
 
 - [README.md](./README.md) | [ROADMAP.md](./ROADMAP.md) | [ARCHITECTURE.md](./ARCHITECTURE.md) | [CHANGELOG.md](./CHANGELOG.md) | [LICENSE](./LICENSE)
 - [SECURITY.md](./SECURITY.md) | [CONTRIBUTING.md](./CONTRIBUTING.md)
-- [docs/audits/BLOCK-00-repository-audit.md](./docs/audits/BLOCK-00-repository-audit.md) | [docs/decisions/decision-register.md](./docs/decisions/decision-register.md) | [ADR-01](./docs/decisions/ADR-01-software-license.md) | [ADR-02](./docs/decisions/ADR-02-backend-framework.md) | [ADR-03](./docs/decisions/ADR-03-database-engine.md) | [ADR-04](./docs/decisions/ADR-04-geospatial-and-territorial-limits.md) | [ADR-05](./docs/decisions/ADR-05-search-strategy.md) | [ADR-06](./docs/decisions/ADR-06-data-model-and-traceability.md) | [ADR-07](./docs/decisions/ADR-07-frontend-architecture.md) | [ADR-08](./docs/decisions/ADR-08-deployment-and-zero-budget-hosting.md) | [ADR-09](./docs/decisions/ADR-09-data-acquisition-and-update-strategy.md) | [ADR-10](./docs/decisions/ADR-10-cartography-and-map-rendering.md) | [ADR-11](./docs/decisions/ADR-11-publication-retention-and-traceability.md)
+- [docs/audits/BLOCK-00-repository-audit.md](./docs/audits/BLOCK-00-repository-audit.md) | [docs/audits/F2-DECISION-REVIEW.md](./docs/audits/F2-DECISION-REVIEW.md) | [docs/decisions/owner-decision-brief.md](./docs/decisions/owner-decision-brief.md) | [docs/decisions/decision-register.md](./docs/decisions/decision-register.md) | [ADR-01](./docs/decisions/ADR-01-software-license.md) | [ADR-02](./docs/decisions/ADR-02-backend-framework.md) | [ADR-03](./docs/decisions/ADR-03-database-engine.md) | [ADR-04](./docs/decisions/ADR-04-geospatial-and-territorial-limits.md) | [ADR-05](./docs/decisions/ADR-05-search-strategy.md) | [ADR-06](./docs/decisions/ADR-06-data-model-and-traceability.md) | [ADR-07](./docs/decisions/ADR-07-frontend-architecture.md) | [ADR-08](./docs/decisions/ADR-08-deployment-and-zero-budget-hosting.md) | [ADR-09](./docs/decisions/ADR-09-data-acquisition-and-update-strategy.md) | [ADR-10](./docs/decisions/ADR-10-cartography-and-map-rendering.md) | [ADR-11](./docs/decisions/ADR-11-publication-retention-and-traceability.md)
 - [docs/architecture/f2-design-report.md](./docs/architecture/f2-design-report.md) | [docs/architecture/data-model.md](./docs/architecture/data-model.md) | [docs/architecture/security-privacy-model.md](./docs/architecture/security-privacy-model.md) | [docs/architecture/ux-ui-and-api-contracts.md](./docs/architecture/ux-ui-and-api-contracts.md) | [docs/architecture/deployment-and-hosting-evaluation.md](./docs/architecture/deployment-and-hosting-evaluation.md) | [docs/architecture/publication-and-retention-policy.md](./docs/architecture/publication-and-retention-policy.md)
 - [docs/design-system/sanvia-design-system.md](./docs/design-system/sanvia-design-system.md) | [design-tokens.md](./docs/design-system/design-tokens.md) | [component-guidelines.md](./docs/design-system/component-guidelines.md) | [accessibility.md](./docs/design-system/accessibility.md) | [page-specifications.md](./docs/design-system/page-specifications.md)
 - [docs/research/source-inventory.md](./docs/research/source-inventory.md) | [docs/research/legal-research.md](./docs/research/legal-research.md) | [docs/research/oss-evaluation.md](./docs/research/oss-evaluation.md) | [docs/research/geospatial-research.md](./docs/research/geospatial-research.md) | [docs/research/competitive-analysis.md](./docs/research/competitive-analysis.md) | [docs/research/feasibility-report.md](./docs/research/feasibility-report.md)

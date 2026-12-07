@@ -4,7 +4,8 @@
 - **Decisión asociada:** `DEC-09` ([docs/decisions/decision-register.md](./decision-register.md))
 - **Fase:** F2 — Arquitectura y diseño funcional
 - **Fecha de redacción:** `2026-12-04`
-- **Estado:** **`Propuesto`** *(pendiente de aprobación expresa del propietario; sin índices ni motores configurados).*
+- **Fecha de aprobación:** `2026-12-06`
+- **Estado:** **`Aprobado`** *(por decisión expresa del propietario el `2026-12-06`; sin índices ni implementación desplegada todavía).*
 
 ---
 
@@ -62,7 +63,7 @@ Elegir una tecnología de búsqueda que ofrezca relevancia sólida en español y
 Se recomienda aprobar **búsqueda nativa en `PostgreSQL` (`FTS spanish` + `unaccent` + `pg_trgm` + índices `B-tree`/`GIN`)** y no incorporar motores externos (`Meilisearch`, `OpenSearch`, `Elasticsearch`) en el MVP.
 
 ## 13. Estado
-**`Propuesto`** *(no aprobado; sin implementación).*
+**`Aprobado`** (`2026-12-06`, por decisión expresa del propietario; sin implementación todavía).
 
-## 14. Decisión pendiente del propietario
-El propietario debe confirmar si aprueba **`PostgreSQL FTS + unaccent + pg_trgm`** como estrategia de búsqueda del MVP para cerrar `DEC-09`.
+## 14. Decisión adoptada por el propietario (`2026-12-06`)
+El propietario aprobó expresamente **`PostgreSQL Full Text Search` (`spanish` + `unaccent`) + `pg_trgm`** (con índices `GIN`/`B-tree` y `SQLite FTS5` solo en pruebas locales no espaciales), descartando motores de búsqueda externos (`OpenSearch`/`Elasticsearch`) y reservando `Meilisearch` únicamente como contingencia futura. Esta decisión cierra `DEC-09`.

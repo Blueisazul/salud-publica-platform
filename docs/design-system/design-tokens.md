@@ -1,6 +1,6 @@
-# Tokens de Diseño SANVIA y Mapeo a Tailwind CSS v4 (Fase F2 — Propuesto)
+# Tokens de Diseño SANVIA y Mapeo a Tailwind CSS v4 (Fase F2 — Aprobado)
 
-- **Estado:** **`Propuesto`** *(especificación de tokens; sin instalación de Tailwind CSS ni compilación todavía).*
+- **Estado:** **`Aprobado`** *(aprobado por el propietario el `2026-12-06` con color principal **`#4DC6E2`** bajo [ADR-07](../decisions/ADR-07-frontend-architecture.md); sin instalación de Tailwind CSS ni compilación todavía).*
 - **Regla fundamental:** Los componentes **nunca** utilizan valores hexadecimales ni píxeles arbitrarios dispersos; consumen exclusivamente **tokens semánticos** o **tokens de componente** mapeados una única vez al bloque `@theme` de Tailwind CSS `v4.3.5`.
 
 ---
@@ -31,7 +31,7 @@ flowchart LR
 
 ## 2. Catálogo de tokens semánticos de color y validación WCAG 2.2 AA
 
-*(Contraste calculado matemáticamente por luminancia relativa WCAG 2.2 el `2026-12-04`; requisitos: `>= 4.5:1` texto normal, `>= 3.0:1` texto grande y elementos gráficos/controles UI. Nota: el acento azul-petróleo `#0F5C6E` es una **propuesta institucional**, no identidad oficial aprobada.)*
+*(Contraste calculado matemáticamente por luminancia relativa WCAG 2.2 el `2026-12-06`; requisitos: `>= 4.5:1` texto normal, `>= 3.0:1` texto grande y elementos gráficos/controles UI. **Color principal de identidad visual aprobado (`2026-12-06`):** **`#4DC6E2`**. Dado que `#4DC6E2` sobre `#FFFFFF` produce `2.00:1` [insuficiente para texto o anillo sobre blanco], `#4DC6E2` se utiliza sobre fondos/botones primarios con texto oscuro `#121212` [`9.36:1`, PASS AAA] y se complementa con su derivado cian oscuro accesible `#0E6B82` [`6.10:1` sobre `#FFFFFF`] para enlaces textuales y `focus-ring` sobre fondos claros.)*
 
 ### 2.1 Superficies, textos, bordes y foco
 | Token semántico | Valor hex | Uso previsto | Par evaluado | Ratio calculado | WCAG 2.2 AA |
@@ -43,19 +43,20 @@ flowchart LR
 | `text-primary` | `#121212` | Títulos y texto principal | Sobre `#FFFFFF` / `#FAFAFA` / `#F5F6F7` | `18.73` / `17.95` / `17.31:1` | **PASS** |
 | `text-secondary` | `#4B5563` | Subtítulos, descripciones y metadatos | Sobre `#FFFFFF` / `#FAFAFA` | `7.56` / `7.24:1` | **PASS** |
 | `text-tertiary` | `#596270` | Etiquetas auxiliares, pies de tabla y fechas de corte | Sobre `#FFFFFF` / `#FAFAFA` | `6.17` / `5.91:1` | **PASS** |
-| `text-inverse` | `#FFFFFF` | Texto sobre botones primarios o superficie fuerte | Sobre `#0F5C6E` / `#121212` | `7.56` / `18.73:1` | **PASS** |
+| `text-inverse` | `#FFFFFF` | Texto sobre superficie fuerte oscura (`#121212`) | Sobre `#121212` | `18.73:1` | **PASS** |
 | `border-subtle` | `#E5E7EB` | Divisores decorativos y bordes de tarjetas | Decorativo | — | N/A |
 | `border-strong` | `#767E8A` | Bordes de inputs, checkboxes y controles interactivos | Sobre `#FFFFFF` (UI `3:1`) | `4.10:1` | **PASS** |
-| `focus-ring` | `#0F5C6E` | Anillo `focus-visible` (`2px solid` + `offset 2px`) | Sobre `#FFFFFF` (UI `3:1`) | `7.56:1` | **PASS** |
+| `focus-ring` | `#0E6B82` | Anillo `focus-visible` (`2px solid` + `offset 2px`, derivado accesible de `#4DC6E2`) | Sobre `#FFFFFF` (UI `3:1`) | `6.10:1` | **PASS** |
 
-### 2.2 Acciones y enlaces *(acento cívico propuesto)*
+### 2.2 Marca, acciones y enlaces *(color principal aprobado: `#4DC6E2`)*
 | Token semántico | Valor hex | Uso previsto | Par evaluado | Ratio calculado | WCAG 2.2 AA |
 | :--- | :---: | :--- | :--- | :---: | :---: |
-| `action-primary` | `#0F5C6E` | Botón primario, enlace activo, indicador seleccionado | Texto `#FFFFFF` / Enlace sobre `#FFFFFF` | `7.56:1` | **PASS** |
-| `action-primary-hover` | `#0B4654` | Estado *hover*/*active* de acción primaria | Texto `#FFFFFF` | `10.40:1` | **PASS** |
+| `brand-primary` / `action-primary` | **`#4DC6E2`** | **Color principal de identidad visual**, botón primario, destacados de marca | Con texto oscuro `#121212` (`action-primary-text`) | **`9.36:1`** | **PASS** |
+| `action-primary-hover` | `#35B3D1` | Estado *hover*/*active* de acción primaria | Con texto oscuro `#121212` | **`7.60:1`** | **PASS** |
 | `action-secondary-bg` | `#FFFFFF` | Fondo de botón secundario (borde `#767E8A`, texto `#121212`) | `#121212` sobre `#FFFFFF` | `18.73:1` | **PASS** |
 | `action-secondary-hover` | `#F5F6F7` | Hover de botón secundario | `#121212` sobre `#F5F6F7` | `17.31:1` | **PASS** |
-| `link-default` | `#0F5C6E` | Enlaces en cuerpo y listados (con subrayado) | Sobre `#FFFFFF` / `#FAFAFA` | `7.56` / `7.25:1` | **PASS** |
+| `link-default` | `#0E6B82` | Enlaces en cuerpo/listados e indicadores de texto sobre claro (derivado accesible de `#4DC6E2`, con subrayado) | Sobre `#FFFFFF` / `#FAFAFA` | `6.10` / `5.84:1` | **PASS** |
+| `link-hover` | `#0A5264` | Estado *hover* de enlaces textuales | Sobre `#FFFFFF` | `8.74:1` | **PASS** |
 
 ### 2.3 Estados semánticos y de confianza / vigencia *(siempre acompañados de texto + icono)*
 | Estado | Fondo (`*-bg`) | Texto (`*-text`) | Borde/Icono (`*-border`) | Ratio texto/fondo | Ratio borde/fondo | WCAG 2.2 AA | Uso en SANVIA |
@@ -84,9 +85,11 @@ Ejemplo normativo de cómo se definirán los tokens en `tokens.css` y `main.css`
   --raw-gray-700: #4b5563;
   --raw-ink-950: #121212;
 
-  /* Propuesta de acento cívico sanitario (pendiente de ratificación) */
-  --raw-teal-700: #0f5c6e;
-  --raw-teal-800: #0b4654;
+  /* Color principal de identidad visual aprobado (2026-12-06) y derivados accesibles */
+  --raw-brand-primary: #4dc6e2;
+  --raw-brand-primary-hover: #35b3d1;
+  --raw-cyan-ink: #0e6b82;
+  --raw-cyan-ink-hover: #0a5264;
 
   /* Estados */
   --raw-blue-50: #eff6ff;   --raw-blue-600: #2563eb;   --raw-blue-900: #1d4e89;
@@ -125,9 +128,13 @@ Ejemplo normativo de cómo se definirán los tokens en `tokens.css` y `main.css`
   --color-text-inverse: var(--raw-white);
   --color-border-subtle: var(--raw-gray-200);
   --color-border-strong: var(--raw-gray-500);
-  --color-action-primary: var(--raw-teal-700);
-  --color-action-primary-hover: var(--raw-teal-800);
-  --color-focus-ring: var(--raw-teal-700);
+  --color-brand-primary: var(--raw-brand-primary);
+  --color-action-primary: var(--raw-brand-primary);
+  --color-action-primary-hover: var(--raw-brand-primary-hover);
+  --color-action-primary-text: var(--raw-ink-950);
+  --color-link-default: var(--raw-cyan-ink);
+  --color-link-hover: var(--raw-cyan-ink-hover);
+  --color-focus-ring: var(--raw-cyan-ink);
 
   --color-status-info-bg: var(--raw-blue-50);
   --color-status-info-text: var(--raw-blue-900);

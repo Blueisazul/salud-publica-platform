@@ -1,6 +1,6 @@
-# Guía de Componentes del Sistema de Diseño — SANVIA (Fase F2 — Propuesto)
+# Guía de Componentes del Sistema de Diseño — SANVIA (Fase F2 — Aprobado)
 
-- **Estado:** **`Propuesto`** *(especificación de anatomía, variantes, comportamiento responsive y estados; sin componentes implementados).*
+- **Estado:** **`Aprobado`** *(aprobado el `2026-12-06` bajo [ADR-07](../decisions/ADR-07-frontend-architecture.md); especificación de anatomía, variantes, comportamiento responsive y estados; sin componentes implementados todavía).*
 - **Dependencia directa:** Todos los componentes consumen exclusivamente los tokens semánticos de [design-tokens.md](./design-tokens.md) y cumplen los criterios de [accessibility.md](./accessibility.md).
 
 ---
@@ -41,7 +41,7 @@ Aplican únicamente los estados pertinentes: **normal/informativo**, **verificad
 ## 3. Componentes de búsqueda y filtrado
 
 - **Campo de búsqueda:** `<label>` visible siempre asociado por `for/id`, input `16px` (`min-h-[44px]`), botón limpiar (`44x44px`), soporte de `Enter`; soporta los 7 estados interactivos (conservando el texto ante error de API).
-- **Botón de búsqueda:** Variante `primary` (`action-primary`, texto `text-inverse`); ancho completo en móvil si está apilado; entra en estado `loading` durante la consulta.
+- **Botón de búsqueda:** Variante `primary` (`action-primary` `#4DC6E2`, texto oscuro `action-primary-text` `#121212` para `9.36:1` WCAG 2.2 AA); ancho completo en móvil si está apilado; entra en estado `loading` durante la consulta.
 - **Filtros y selectores (`Departamento → Provincia → Distrito`, `Sector`, `Categoría`, `Institución`, `Vigencia`):** En escritorio panel lateral visible (`4 cols`); en móvil botón *"Filtros (N)"* que abre modal/*drawer* accesible. Selectores dependientes se deshabilitan (`disabled`) hasta elegir el nivel superior y muestran estado `loading` si cargan opciones.
 - **Etiquetas de filtros activos (chips):** Píldoras (`radius-full`) con texto + botón `×` con `aria-label="Quitar filtro <nombre>"` y enlace *"Limpiar todos"*.
 - **Ordenamiento:** `<select>` nativo accesible (`Relevancia`, `Nombre A–Z`, `Más recientes`) vinculado a la URL (`query string`) para compartir y navegar con botón Atrás.

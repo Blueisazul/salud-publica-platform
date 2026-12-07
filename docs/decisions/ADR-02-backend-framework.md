@@ -4,7 +4,8 @@
 - **Decisión asociada:** `DEC-01` ([docs/decisions/decision-register.md](./decision-register.md))
 - **Fase:** F2 — Arquitectura y diseño funcional
 - **Fecha de redacción:** `2026-12-04`
-- **Estado:** **`Propuesto`** *(pendiente de aprobación expresa del propietario; ningún stack ha sido aprobado ni instalado).*
+- **Fecha de aprobación:** `2026-12-06`
+- **Estado:** **`Aprobado`** *(por decisión expresa del propietario el `2026-12-06`; todavía sin dependencias instaladas ni código funcional implementado).*
 
 ---
 
@@ -63,7 +64,7 @@ Se requiere seleccionar un framework backend OSS que soporte un monolito modular
 Se recomienda adoptar un **monolito modular en `Django` + `Django REST Framework`** (con `Pydantic` en la capa de validación de ingesta), reservando `FastAPI + SQLAlchemy + Alembic` como alternativa válida únicamente si el propietario prioriza una arquitectura estrictamente *API-first* con frontend SPA y panel administrativo construidos por separado.
 
 ## 13. Estado
-**`Propuesto`** *(no aprobado; sin dependencias instaladas ni código generado).*
+**`Aprobado`** (`2026-12-06`, por decisión expresa del propietario; sin dependencias instaladas ni código implementado todavía — se implementará en F3+).
 
-## 14. Decisión pendiente del propietario
-El propietario debe decidir expresamente si aprueba **`Django + DRF`** o prefiere **`FastAPI + SQLAlchemy + Alembic`** para cerrar `DEC-01` antes de iniciar F3.
+## 14. Decisión adoptada por el propietario (`2026-12-06`)
+El propietario aprobó expresamente **`Django` + `Django REST Framework (DRF)`** como monolito modular del núcleo F3 (API REST `/api/v1/*`, capa de dominio/ingesta con `Pydantic` y backoffice aislado `/admin/*`), conservando `FastAPI + SQLAlchemy + Alembic` como alternativa evaluada y no seleccionada. Esta decisión cierra `DEC-01`.

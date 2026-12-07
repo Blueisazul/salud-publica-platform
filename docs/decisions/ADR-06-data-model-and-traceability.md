@@ -1,10 +1,11 @@
 # ADR-06 — Modelo de datos inicial, separación crudo/validado y trazabilidad (`DEC-10`)
 
 - **Identificador:** `ADR-06`
-- **Decisión asociada:** `DEC-10` ([docs/decisions/decision-register.md](./decision-register.md)) *(alineada con [ADR-11](./ADR-11-publication-retention-and-traceability.md) para `DEC-12` — política editorial de publicación y `DEC-13` — conservación de evidencias, ambos `Propuesto`).*
+- **Decisión asociada:** `DEC-10` ([docs/decisions/decision-register.md](./decision-register.md)) *(alineada con [ADR-11](./ADR-11-publication-retention-and-traceability.md) para `DEC-12` y `DEC-13`, ambos `Aprobado` el `2026-12-06`).*
 - **Fase:** F2 — Arquitectura y diseño funcional
 - **Fecha de redacción:** `2026-12-04`
-- **Estado:** **`Propuesto`** *(pendiente de aprobación expresa del propietario; sin migraciones ni tablas creadas).*
+- **Fecha de aprobación:** `2026-12-06`
+- **Estado:** **`Aprobado`** *(por decisión expresa del propietario el `2026-12-06`; sin migraciones ni tablas creadas todavía).*
 
 ---
 
@@ -62,7 +63,7 @@ Se requiere definir un modelo de datos canónico que: (a) preserve intacta la pr
 Se recomienda aprobar la **Alternativa A** (modelo relacional normalizado en 17 entidades con separación estricta crudo/normalizado/validado e historial reconstruible vía `AuditEvent`, complementable con `django-simple-history` y `django-fsm-2` si se aprueba `ADR-02`).
 
 ## 13. Estado
-**`Propuesto`** *(no aprobado; sin migraciones ni código).*
+**`Aprobado`** (`2026-12-06`, por decisión expresa del propietario; sin migraciones ni código implementado todavía).
 
-## 14. Decisión pendiente del propietario
-El propietario debe confirmar si aprueba este modelo de datos y trazabilidad para cerrar `DEC-10` antes de generar el esquema y migraciones en F3.
+## 14. Decisión adoptada por el propietario (`2026-12-06`)
+El propietario aprobó expresamente la **Alternativa A** para el núcleo F3: modelo relacional normalizado en **`17` entidades**, arquitectura de **tres capas** (`crudo → normalizado/revisión → publicado`), **cuatro dimensiones de estado documental** (`processing_status`, `review_status`, `validity_status`, `publication_status`) y bitácora **`AuditEvent` *append-only*** (complementable con `django-simple-history` y `django-fsm-2` sobre el backend aprobado en `ADR-02`). Esta decisión cierra `DEC-10`.

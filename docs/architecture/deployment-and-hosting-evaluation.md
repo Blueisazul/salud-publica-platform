@@ -1,6 +1,6 @@
 # Evaluación Comparativa de Alojamiento y Despliegue US\$0 — SANVIA (`DEC-04`)
 
-- **Estado:** **`Propuesto`** *(insumo técnico de [ADR-08](../decisions/ADR-08-deployment-and-zero-budget-hosting.md); sin cuentas creadas ni despliegues ejecutados).*
+- **Estado:** **`Aprobado (Topología A / Paquete 1)`** *(aprobado por el propietario el `2026-12-06` en [ADR-08](../decisions/ADR-08-deployment-and-zero-budget-hosting.md) aceptando sus cuotas, límites y posibles cold starts; sin cuentas creadas ni despliegues ejecutados todavía).*
 - **Fecha de verificación de planes y límites:** `2026-12-05`.
 - **Principio de honestidad financiera:** Ningún servicio que exija tarjeta de pago o pueda generar cargos por excedentes se clasifica como "US\$0 sin condiciones". Toda opción se clasifica estrictamente en una de las 5 categorías obligatorias:
   1. **`Cat. 1 — Gratis para desarrollo`** (entorno local Windows).

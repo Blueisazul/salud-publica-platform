@@ -1,15 +1,15 @@
-# Arquitectura del MVP — SANVIA (Diseño Propuesto F2)
+# Arquitectura del MVP — SANVIA (Diseño Aprobado F2)
 
-> **Estado arquitectónico actual:** **DISEÑO F2 COMPLETO EN ESTADO PROPUESTO (EN REVISIÓN DEL PROPIETARIO) — SIN CÓDIGO FUNCIONAL, SIN DEPENDENCIAS INSTALADAS, SIN STACK TECNOLÓGICO APROBADO Y F3 BLOQUEADA.**
+> **Estado arquitectónico actual:** **DISEÑO F2 FORMALMENTE APROBADO (`2026-12-06`, F2 CERRADA; F3 INICIADA/AUTORIZADA) — SIN CÓDIGO FUNCIONAL, SIN DEPENDENCIAS INSTALADAS, SIN BASE DE DATOS DESPLEGADA NI SERVICIOS OPERATIVOS TODAVÍA.**
 > - **Licencia aprobada (`DEC-11`):** **`Apache-2.0`** ([ADR-01](./docs/decisions/ADR-01-software-license.md), [LICENSE](./LICENSE)).
-> - **ADRs técnicos en estado `Propuesto` (`10`):** [ADR-02](./docs/decisions/ADR-02-backend-framework.md) (`DEC-01`), [ADR-03](./docs/decisions/ADR-03-database-engine.md) (`DEC-03`), [ADR-04](./docs/decisions/ADR-04-geospatial-and-territorial-limits.md) (`DEC-07`), [ADR-05](./docs/decisions/ADR-05-search-strategy.md) (`DEC-09`), [ADR-06](./docs/decisions/ADR-06-data-model-and-traceability.md) (`DEC-10`), [ADR-07](./docs/decisions/ADR-07-frontend-architecture.md) (`DEC-02`), [ADR-08](./docs/decisions/ADR-08-deployment-and-zero-budget-hosting.md) (`DEC-04`), [ADR-09](./docs/decisions/ADR-09-data-acquisition-and-update-strategy.md) (`DEC-05`/`DEC-14`), [ADR-10](./docs/decisions/ADR-10-cartography-and-map-rendering.md) (`DEC-08`) y [ADR-11](./docs/decisions/ADR-11-publication-retention-and-traceability.md) (`DEC-12`/`DEC-13`). **Ningún ADR técnico está aprobado todavía.**
-> - **Documentación detallada de diseño F2:** [Informe Integral de Diseño F2](./docs/architecture/f2-design-report.md) | [Modelo de Datos](./docs/architecture/data-model.md) | [Modelo de Seguridad y Privacidad](./docs/architecture/security-privacy-model.md) | [UX/UI y Contratos API](./docs/architecture/ux-ui-and-api-contracts.md) | [Evaluación de Despliegue US\$0](./docs/architecture/deployment-and-hosting-evaluation.md) | [Política de Publicación y Conservación](./docs/architecture/publication-and-retention-policy.md) | [Sistema de Diseño SANVIA](./docs/design-system/sanvia-design-system.md).
+> - **ADRs técnicos en estado `Aprobado` (`10`, `2026-12-06`):** [ADR-02](./docs/decisions/ADR-02-backend-framework.md) (`DEC-01`), [ADR-03](./docs/decisions/ADR-03-database-engine.md) (`DEC-03`), [ADR-04](./docs/decisions/ADR-04-geospatial-and-territorial-limits.md) (`DEC-07`, IGN diferido), [ADR-05](./docs/decisions/ADR-05-search-strategy.md) (`DEC-09`), [ADR-06](./docs/decisions/ADR-06-data-model-and-traceability.md) (`DEC-10`), [ADR-07](./docs/decisions/ADR-07-frontend-architecture.md) (`DEC-02`, Paquete 1 + `#4DC6E2`), [ADR-08](./docs/decisions/ADR-08-deployment-and-zero-budget-hosting.md) (`DEC-04`, Paquete 1 / `Topología A`), [ADR-09](./docs/decisions/ADR-09-data-acquisition-and-update-strategy.md) (`DEC-05`/`DEC-14`), [ADR-10](./docs/decisions/ADR-10-cartography-and-map-rendering.md) (`DEC-08`, `MapLibre GL JS + PMTiles` `<25 MiB` + Lista) y [ADR-11](./docs/decisions/ADR-11-publication-retention-and-traceability.md) (`DEC-12`/`DEC-13`, Opción 1 `SUSTITUIDO`).
+> - **Documentación detallada de diseño F2 (`Aprobado`):** [Informe Integral de Diseño F2](./docs/architecture/f2-design-report.md) | [Modelo de Datos](./docs/architecture/data-model.md) | [Modelo de Seguridad y Privacidad](./docs/architecture/security-privacy-model.md) | [UX/UI y Contratos API](./docs/architecture/ux-ui-and-api-contracts.md) | [Evaluación de Despliegue US\$0](./docs/architecture/deployment-and-hosting-evaluation.md) | [Política de Publicación y Conservación](./docs/architecture/publication-and-retention-policy.md) | [Sistema de Diseño SANVIA (`#4DC6E2`)](./docs/design-system/sanvia-design-system.md) | [Paquete de Decisión](./docs/decisions/owner-decision-brief.md).
 
 ---
 
 ## 1. Estado real verificado y alcance confirmado del MVP
 
-Comprobado directamente en el repositorio local (`main` @ `280b276`, verificado en `F2-AUDI` el `2026-12-05` y reconciliado documentalmente el `2026-12-06`):
+Comprobado directamente en el repositorio local y remoto (`main` = `origin/main` @ `f503276`, verificado en `F2-DECISION-GATE` el `2026-12-06`):
 - **Código ejecutable e integraciones:** `0` archivos de código funcional, `0` manifiestos de dependencias, `0` migraciones y `0` servicios externos conectados.
 - **Alcance estricto del MVP (confirmado por el propietario):**
 
@@ -51,12 +51,12 @@ Siguiendo la directriz expresa del propietario (`DEC-02` / [ADR-07](./docs/decis
 
 ```mermaid
 flowchart TD
-    subgraph Frontend["Frontend Ciudadano Independiente (Propuesto: Nuxt 4 + Vue 3 + TS + Tailwind CSS v4)"]
+    subgraph Frontend["Frontend Ciudadano Independiente (Aprobado Paquete 1: Vue 3 + TS + Vite + Tailwind CSS v4)"]
         UI["1. Presentación Ciudadana y Sistema de Diseño (solo lectura)"]
-        MAP["Isla Cliente de Mapa Interactivo (PMTiles)"]
+        MAP["Isla Cliente de Mapa Interactivo (MapLibre GL JS + PMTiles compacto)"]
     end
 
-    subgraph Backend["Backend Monolito Modular (Propuesto: Django + DRF)"]
+    subgraph Backend["Backend Monolito Modular (Aprobado: Django + DRF)"]
         API["2. API REST v1 (/api/v1/*) y Servicios de Aplicación"]
         ADM["3. Backoffice de Administración Aislado (RBAC)"]
         EST["4. Catálogo de Establecimientos"]
@@ -156,14 +156,14 @@ flowchart TB
     Browser["Navegador Ciudadano / Móvil (HTTPS)"]
     AdminUser["Curador / Administrador (HTTPS + 2FA)"]
 
-    subgraph Hosting["Entorno Productivo Linux bajo Mismo Dominio (propuesto en ADR-08 / DEC-04, pendiente de aprobación)"]
-        Proxy["Proxy Inverso TLS + Cabeceras CSP/HSTS + Rate Limit"]
-        Front["Frontend Ciudadano Independiente (Nuxt Nitro híbrido o Estático Vue+Vite)"]
-        App["Backend API REST /api/v1/* + Admin Aislado /admin/*"]
-        Cron["Planificador Periódico (Cron / Jobs Batch)"]
-        Static["Almacenamiento Estático (Fuentes Inter + PMTiles Perú con HTTP Range)"]
-        PG[("PostgreSQL + PostGIS + FTS")]
-        Backup[("Respaldos Cifrados Diarios pg_dump")]
+    subgraph Hosting["Entorno Aprobado Paquete 1 / Topología A bajo Mismo Dominio (ADR-08, sin desplegar todavía)"]
+        Proxy["Cloudflare Workers Proxy TLS + Cabeceras CSP/HSTS + Rate Limit"]
+        Front["Frontend Ciudadano Estático (Cloudflare Pages: Vue 3 + TS + Vite + Tailwind v4)"]
+        App["Backend API REST /api/v1/* + Admin Aislado /admin/* (Render Free Web)"]
+        Cron["Planificador Periódico (GitHub Actions / Cron)"]
+        Static["Almacenamiento Estático (Fuentes Inter + PMTiles compacto <25 MiB con HTTP Range)"]
+        PG[("Neon Free: PostgreSQL + PostGIS + FTS")]
+        Backup[("Respaldos Cifrados Periódicos pg_dump")]
     end
 
     Browser --> Proxy
@@ -177,24 +177,24 @@ flowchart TB
     PG --> Backup
 ```
 
-> **Advertencia de realismo presupuestal ([ADR-08](./docs/decisions/ADR-08-deployment-and-zero-budget-hosting.md) / [deployment-and-hosting-evaluation.md](./docs/architecture/deployment-and-hosting-evaluation.md), en estado `Propuesto`):** Software libre (US\$0 en licencias) **no** equivale a alojamiento gratuito ilimitado. La evaluación propuesta de `DEC-04` (`ADR-08`) documenta las restricciones reales de `Cat. 3` sin tarjeta (arranques en frío ~`50–60 s` en `Render Free`, límite `25 MiB` por archivo en `Cloudflare Pages` para `PMTiles` y `10 ms` CPU en Workers para SSR) frente a `Topología B` (`Cat. 4` con tarjeta o micro-VPS Linux); la modalidad definitiva sigue **pendiente de aprobación expresa del propietario**.
+> **Advertencia de realismo presupuestal ([ADR-08](./docs/decisions/ADR-08-deployment-and-zero-budget-hosting.md) / [deployment-and-hosting-evaluation.md](./docs/architecture/deployment-and-hosting-evaluation.md), `Aprobado` bajo Paquete 1 — sin desplegar todavía):** Software libre (US\$0 en licencias) **no** equivale a alojamiento gratuito ilimitado. El **Paquete 1 (`Topología A`, estrictamente US\$0 sin tarjeta)** aprobado el `2026-12-06` opera bajo restricciones reales documentadas: arranques en frío de `~50–60 s` en `Render Free`, límite de `25 MiB` por archivo en `Cloudflare Pages` (que requiere `PMTiles` compacto y vista Lista accesible), `10 ms` CPU en `Cloudflare Workers` y `1 GB` / `100 CU-h/mes` en `Neon Free`. La migración futura a `Topología B` queda documentada como contingencia si se superan estos umbrales.
 
 ---
 
-## 7. Candidatos OSS propuestos (NO aprobados todavía)
+## 7. Stack arquitectónico aprobado (`2026-12-06`, sin dependencias instaladas todavía)
 
-| Capa / Función | Propuesta F2 (estado `Propuesto`) | Alternativa evaluada | Decisión (`decision-register.md`) |
+| Capa / Función | Decisión aprobada (`Aprobado`) | Alternativa evaluada / contingencia | Decisión (`decision-register.md`) |
 | :--- | :--- | :--- | :---: |
 | **Backend y backoffice** | Monolito modular **`Django` + `DRF`** (API REST + Admin aislado) | `FastAPI` + `SQLAlchemy` + `Alembic` | `DEC-01` ([ADR-02](./docs/decisions/ADR-02-backend-framework.md)) |
-| **Frontend ciudadano y estilos** | Desacoplado: **`Nuxt 4 + Vue 3 + TypeScript` + `Tailwind CSS v4.3.5`** (híbrido SSR/cliente) | `Vue 3 + TypeScript + Vite` (SPA estática) / `React 19 + TS` | `DEC-02` ([ADR-07](./docs/decisions/ADR-07-frontend-architecture.md)) |
+| **Frontend ciudadano, estilos y color** | **Paquete 1:** **`Vue 3 + TypeScript + Vite + Tailwind CSS v4`** + color principal **`#4DC6E2`** | `Nuxt 4` SSR (ruta evolutiva futura en `Topología B`) | `DEC-02` ([ADR-07](./docs/decisions/ADR-07-frontend-architecture.md)) |
 | **Base de datos** | **`PostgreSQL` + `PostGIS`** (+ `SQLite` dev/tests locales Windows) | `PostgreSQL` sin `PostGIS` | `DEC-03` ([ADR-03](./docs/decisions/ADR-03-database-engine.md)) |
-| **Despliegue US\$0** | `Cat. 3` sin tarjeta (`Cloudflare Pages/Workers` + `Render Free` + `Neon Free` + `GitHub Actions`) | VPS Linux (`Oracle Always Free` `Cat. 4` o micro-VPS ~US\$4–6/mes) | `DEC-04` ([ADR-08](./docs/decisions/ADR-08-deployment-and-zero-budget-hosting.md)) |
-| **Adquisición y actualización** | **`HTTPX` + `BeautifulSoup4` + `Pydantic` + `pandas` + `pytest`** + `Cron`/`GitHub Actions` | `Requests`; `Scrapy`/`Playwright`/`Celery` descartados en MVP | `DEC-05`, `DEC-14` ([ADR-09](./docs/decisions/ADR-09-data-acquisition-and-update-strategy.md)) |
+| **Despliegue US\$0** | **Paquete 1 (`Topología A`, sin tarjeta):** `Cloudflare Pages/Workers` + `Render Free Web` + `Neon Free PostGIS` + `GitHub Actions` *(sin desplegar)* | `Topología B` (VPS Linux `Cat. 4` o micro-VPS ~US\$4–6/mes) | `DEC-04` ([ADR-08](./docs/decisions/ADR-08-deployment-and-zero-budget-hosting.md)) |
+| **Adquisición y actualización** | **`HTTPX` + `BeautifulSoup4` + `Pydantic` + `pandas` + `pytest`** + `Cron`/`Task Scheduler`/`GitHub Actions` | `Requests`; `Scrapy`/`Playwright`/`Celery`/`APScheduler` descartados en MVP | `DEC-05`, `DEC-14` ([ADR-09](./docs/decisions/ADR-09-data-acquisition-and-update-strategy.md)) |
 | **Procesamiento / OCR** | **`POSPUESTO`** (`pypdf`+`pdfplumber` solo si aplica; `PyMuPDF` prohibido) | `Tesseract` sujeto a benchmark y revisión legal futura | `DEC-06` *(pospuesta)* |
-| **Georreferenciación** | **`7` estados de confianza** + reglas anti-clúster + compuerta IGN `ODC-By` | Sin geocodificación masiva automática | `DEC-07` ([ADR-04](./docs/decisions/ADR-04-geospatial-and-territorial-limits.md)) |
-| **Mapas y cartografía** | **`MapLibre GL JS` + `PMTiles` estático Perú** (`ODbL` con atribución; sin `tile.openstreetmap.org`) | `Leaflet` + `protomaps-leaflet` + `PMTiles` (sin WebGL) | `DEC-08` ([ADR-10](./docs/decisions/ADR-10-cartography-and-map-rendering.md)) |
+| **Georreferenciación** | **`7` estados de confianza** + reglas anti-clúster + `QGIS` offline *(descarga IGN **diferida**)* | Sin geocodificación masiva automática | `DEC-07` ([ADR-04](./docs/decisions/ADR-04-geospatial-and-territorial-limits.md)) |
+| **Mapas y cartografía** | **`MapLibre GL JS` + `PMTiles` compacto (`<25 MiB`)** + **vista Lista obligatoria** (`ODbL` con atribución; sin `tile.openstreetmap.org`) | `Leaflet` + `protomaps-leaflet` + `PMTiles` (contingencia sin WebGL) | `DEC-08` ([ADR-10](./docs/decisions/ADR-10-cartography-and-map-rendering.md)) |
 | **Búsqueda** | **`PostgreSQL FTS` (`spanish` + `unaccent`) + `pg_trgm`** | `Meilisearch` solo si FTS resultara insuficiente | `DEC-09` ([ADR-05](./docs/decisions/ADR-05-search-strategy.md)) |
-| **Modelo, publicación y retención** | **17 entidades** (crudo/normalizado/validado + ciclo 9 etapas + `AuditEvent` *append-only* + `django-simple-history`/`django-fsm-2`) | Metadatos + enlaces sin redistribuir PDFs | `DEC-10`, `DEC-12`, `DEC-13` ([ADR-06](./docs/decisions/ADR-06-data-model-and-traceability.md), [ADR-11](./docs/decisions/ADR-11-publication-retention-and-traceability.md)) |
+| **Modelo, publicación y retención** | **`17` entidades** en 3 capas + 4 dimensiones de estado + ciclo 9 etapas + **`AuditEvent` *append-only*** + **Opción 1 `SUSTITUIDO`** (`include_superseded=true` / `NormativeRelationship`, `DOCUMENTO SUSTITUIDO — NO VIGENTE`, sucesora, `noindex`) | Metadatos + enlaces sin redistribuir PDFs | `DEC-10`, `DEC-12`, `DEC-13` ([ADR-06](./docs/decisions/ADR-06-data-model-and-traceability.md), [ADR-11](./docs/decisions/ADR-11-publication-retention-and-traceability.md)) |
 | **Licencia del software** | **`Apache-2.0` (`APROBADA`)** | `MIT`, `AGPL-3.0` (no seleccionadas) | `DEC-11` ([ADR-01](./docs/decisions/ADR-01-software-license.md)) |
 
 ---

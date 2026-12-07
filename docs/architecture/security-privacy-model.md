@@ -1,6 +1,6 @@
 # Modelo de Seguridad y Privacidad del MVP — SANVIA (Fase F2)
 
-- **Estado:** **`Propuesto`** *(diseño de seguridad y privacidad de F2; sin código ni infraestructura desplegada todavía).*
+- **Estado:** **`Aprobado`** *(diseño de seguridad y privacidad aprobado como línea base de F2 el `2026-12-06`; sin código ni infraestructura desplegada todavía; controles manuales de GitHub pendientes del propietario).*
 - **Marco legal de referencia (`F1-02`):** `Ley N.° 29733` (Protección de Datos Personales del Perú) y su Reglamento vigente `D.S. N.° 016-2024-JUS`, `Ley N.° 30096` (Delitos Informáticos), `D.L. N.° 822` (Derechos de Autor) y `Ley N.° 26842` (Ley General de Salud).
 - **Principio central:** **Privacidad por diseño y mínimo privilegio.** El MVP ciudadano opera de forma **100% anónima**: sin cuentas ciudadanas, sin historiales clínicos, sin persistencia de búsquedas personales ni geolocalización del ciudadano en el servidor.
 

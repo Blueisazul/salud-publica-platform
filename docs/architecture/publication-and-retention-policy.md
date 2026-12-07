@@ -1,6 +1,6 @@
 # Política de Publicación, Conservación y Trazabilidad — SANVIA (`DEC-12` y `DEC-13`)
 
-- **Estado:** **`Propuesto`** *(especificación de gobernanza editorial y retención asociada a [ADR-11](../decisions/ADR-11-publication-retention-and-traceability.md); sin implementación todavía).*
+- **Estado:** **`Aprobado`** *(especificación de gobernanza editorial y retención aprobada por el propietario el `2026-12-06` junto con [ADR-11](../decisions/ADR-11-publication-retention-and-traceability.md) y **Opción 1** para `SUSTITUIDO`; sin implementación todavía).*
 - **Alcance:** Directorio de establecimientos (`RENIPRESS` `ODC-By`) y Biblioteca normativa (`Gob.pe MINSA`, metadatos propios + enlaces oficiales sin redistribuir PDFs).
 
 ---
@@ -56,11 +56,14 @@ Para evitar sobrecargar un único atributo con conceptos distintos, el modelo de
 | **`INTERPRETACION_REVISADA`** | `review_status` | Resumen en lenguaje llano y advertencias no clínicas revisadas por humano *(obligatorio si incluye resumen o guía)* | `Validador` *(+ profesional sanitario/legal si algún día se reactiva orientación)* | → `APROBADO_PUBLICACION`, `EN_REVISION`, `RECHAZADO` | No |
 | **`APROBADO_PUBLICACION`** | `review_status` | Aprobado formalmente mediante `Review` con fecha y responsable | `Validador` | Habilita cambiar `publication_status` → `PUBLICADO` | No *(hasta marcar `PUBLICADO`)* |
 | **`PUBLICADO`** | `publication_status` | Visible al ciudadano con enlace oficial, `validity_status` y fecha de revisión | `Validador` | → `SUSTITUIDO`, `RETIRADO` | **Sí** |
-| **`SUSTITUIDO`** | `publication_status` | Reemplazado por nueva versión o norma derogatoria (se conserva trazabilidad histórica completa) | `Validador` | → `ARCHIVADO` | **No por defecto *(regla provisional conservadora; ver nota abajo)*** |
+| **`SUSTITUIDO`** | `publication_status` | Reemplazado por nueva versión o norma derogatoria (se conserva trazabilidad histórica completa) | `Validador` | → `ARCHIVADO` | **No por defecto** *(Opción 1 aprobada: solo con `include_superseded=true` o desde `NormativeRelationship`)* |
 | **`RETIRADO`** | `publication_status` | Ocultado de vista ciudadana por error grave, enlace inválido o aviso legal | `Validador` / `Admin` | → `review_status = EN_REVISION` o `publication_status = ARCHIVADO` | **No** |
 | **`ARCHIVADO`** | `publication_status` | Registro histórico cerrado fuera de circulación pública | `Validador` / `Admin` | Estado terminal de publicación (conservado en historial) | **No** |
 
-> **Regla provisional conservadora sobre `SUSTITUIDO` en `/api/v1/documents` *(pendiente de decisión expresa del propietario en [ADR-11](../decisions/ADR-11-publication-retention-and-traceability.md))*:** Mientras el propietario no apruebe una regla funcional distinta en `ADR-11`, la consulta pública por defecto de `/api/v1/documents` expone **exclusivamente** registros con `publication_status = 'PUBLICADO'` (y `review_status = 'APROBADO_PUBLICACION'`), evitando exponer normativa reemplazada sin criterios aprobados de presentación histórica. La opción de mostrar documentos con `publication_status = 'SUSTITUIDO'` como registro histórico con aviso prominente de sustitución/derogación queda documentada como **alternativa abierta pendiente de decisión del propietario**, no aprobada todavía.
+> **Regla aprobada sobre `SUSTITUIDO` en `/api/v1/documents` (*Opción 1 aprobada por el propietario el `2026-12-06` en [ADR-11](../decisions/ADR-11-publication-retention-and-traceability.md)*):**
+> 1. La consulta por defecto de `GET /api/v1/documents` **oculta** documentos con `publication_status = 'SUSTITUIDO'` y devuelve únicamente registros con `publication_status = 'PUBLICADO'` y `review_status = 'APROBADO_PUBLICACION'`.
+> 2. Se permite la **consulta histórica explícita** mediante el parámetro opt-in `include_superseded=true` o mediante acceso directo desde relaciones normativas (`NormativeRelationship`).
+> 3. Toda visualización de un documento `SUSTITUIDO` exhibe obligatoriamente la advertencia prominente **`DOCUMENTO SUSTITUIDO — NO VIGENTE`**, enlace directo a la norma sucesora y directiva `noindex`, conservando íntegras todas las versiones (`DocumentVersion`), relaciones (`NormativeRelationship`) y eventos de auditoría (`AuditEvent`).
 
 ### 2.2 Establecimientos (`Establishment` / `GeographicLocation`)
 | Estado editorial | Transiciones permitidas | Regla de publicación |

@@ -1,6 +1,6 @@
-# Especificación de Páginas y Estados del MVP — SANVIA (Fase F2 — Propuesto)
+# Especificación de Páginas y Estados del MVP — SANVIA (Fase F2 — Aprobado)
 
-- **Estado:** **`Propuesto`** *(especificación funcional y visual de pantallas del MVP; sin código ni vistas implementadas).*
+- **Estado:** **`Aprobado`** *(especificación aprobada el `2026-12-06` bajo [ADR-07](../decisions/ADR-07-frontend-architecture.md) y [ADR-11](../decisions/ADR-11-publication-retention-and-traceability.md); sin código ni vistas implementadas todavía).*
 - **Aviso sobre ejemplos:** Cualquier nombre, número de norma o código mostrado en esta especificación con fines ilustrativos es **estrictamente FICTICIO** (marcado como `[EJEMPLO FICTICIO]`) y no representa datos oficiales vigentes.
 
 ---
@@ -73,6 +73,7 @@ flowchart LR
 - **Breadcrumbs:** `Inicio / Biblioteca normativa / [Número de norma]`.
 - **Encabezado:** `H1` título oficial, número y tipo documental, institución responsable, fecha de publicación, fecha de vigencia (si verificada) y `ValidityBadge` prominente.
 - **Advertencia obligatoria permanente (alerta `warning`):** *"La localización de un documento oficial en SANVIA es estrictamente informativa y no equivale a una interpretación jurídica ni a un procedimiento sanitario validado para casos individuales."*
+- **Banner obligatorio para documentos `SUSTITUIDO` (Opción 1 aprobada en `ADR-11`):** Cuando el usuario acceda a un documento con `publication_status = 'SUSTITUIDO'` (vía filtro histórico explícito `include_superseded=true` o enlace desde `NormativeRelationship`), la ficha muestra en cabecera una alerta `error` de alta prominencia con el texto exacto **`DOCUMENTO SUSTITUIDO — NO VIGENTE`**, enlace directo a la norma vigente sucesora y metaetiqueta `noindex`.
 - **Enlace oficial:** Botón primario **"Abrir documento en fuente oficial"** hacia la URL verificada en `Gob.pe` / `cdn.www.gob.pe` (sin redistribuir copias de PDFs no autorizados).
 - **Resumen editorial y relaciones normativas:** Resumen en lenguaje llano (si fue revisado) y lista enlazada de normas modificatorias/derogatorias (`NormativeRelationship`).
 - **Procedencia:** Fuente, método de captura de metadatos, fecha de captura y fecha de última revisión humana.

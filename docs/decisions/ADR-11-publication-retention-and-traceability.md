@@ -4,7 +4,8 @@
 - **Decisiones asociadas:** `DEC-12` (Política de publicación y validación de información) y `DEC-13` (Política de conservación de documentos y datos) ([docs/decisions/decision-register.md](./decision-register.md))
 - **Fase:** F2 — Arquitectura y diseño funcional (segunda ola)
 - **Fecha de redacción:** `2026-12-05`
-- **Estado:** **`Propuesto`** *(pendiente de aprobación expresa del propietario; sin flujos implementados).*
+- **Fecha de aprobación:** `2026-12-06`
+- **Estado:** **`Aprobado`** *(por decisión expresa del propietario el `2026-12-06`, incluyendo **Opción 1** para visibilidad de documentos `SUSTITUIDO`; sin flujos implementados todavía).*
 
 ---
 
@@ -49,7 +50,7 @@ Prevención de publicación de información errónea o derogada, reconstrucción
 Aprobar la **Alternativa A** para **`DEC-12`** y **`DEC-13`**: ciclo de 9 etapas con máquina de estados estricta (implementable con `django-fsm-2` + `django-simple-history` si se aprueba `ADR-02`), prohibición de publicación directa y de sustitución silenciosa, conservación mediante `SHA-256` + `Evidence` + `AuditEvent` *append-only*, política de metadatos y enlaces oficiales para normativa sin redistribución de PDFs, y protocolo formal de retirada de emergencia.
 
 ## 8. Consecuencias técnicas
-- Toda vista pública `/api/v1/establishments*` y `/api/v1/documents*` filtrará obligatoriamente por `publication_status = 'PUBLICADO'` y `review_status = 'APROBADO_PUBLICACION'` (además de `operational_status = 'ACTIVO'` en IPRESS) como **regla provisional conservadora**. La eventual exposición histórica de documentos con `publication_status = 'SUSTITUIDO'` (con aviso prominente de sustitución/derogación) queda registrada como **decisión funcional pendiente del propietario** antes de cualquier implementación en F5.
+- Toda vista pública `/api/v1/establishments*` y `/api/v1/documents*` filtrará por defecto por `publication_status = 'PUBLICADO'` y `review_status = 'APROBADO_PUBLICACION'` (además de `operational_status = 'ACTIVO'` en IPRESS). Conforme a la **Opción 1 aprobada por el propietario (`2026-12-06`)**, los documentos con `publication_status = 'SUSTITUIDO'` quedan **ocultos por defecto** en `GET /api/v1/documents` y solo son consultables de forma histórica explícita mediante `include_superseded=true` o acceso desde `NormativeRelationship`, exhibiendo obligatoriamente advertencia prominente **`DOCUMENTO SUSTITUIDO — NO VIGENTE`**, enlace directo a la norma sucesora, directiva `noindex` y preservación íntegra de versiones, relaciones y `AuditEvent`.
 - Las transiciones entre `processing_status`, `review_status`, `validity_status` y `publication_status` serán validadas en la capa de dominio (impidiendo saltos ilegales o automáticos como `PROCESADO → PUBLICADO`) y escribirán automáticamente un `AuditEvent`.
 
 ## 9. Consecuencias operativas y económicas
@@ -57,8 +58,8 @@ Aprobar la **Alternativa A** para **`DEC-12`** y **`DEC-13`**: ciclo de 9 etapas
 - Coste de almacenamiento bajo control al evitar guardar PDFs completos y fotografías `IMAGEN_1..3` (manteniendo la BD cómodamente por debajo de `500 MB`–`1 GB` en el MVP).
 - Exige disciplina editorial documentada con fechas de caducidad de revisión.
 
-## 10. Condiciones de aprobación
-Aprobación expresa del propietario sobre: (1) las cuatro dimensiones de estado, transiciones, retención y retirada de [publication-and-retention-policy.md](../architecture/publication-and-retention-policy.md) para cerrar `DEC-12` y `DEC-13`, y (2) la regla definitiva de exposición de documentos con `publication_status = 'SUSTITUIDO'` en `/api/v1/documents` (mantener ocultos por defecto o permitir consulta histórica con aviso prominente).
+## 10. Decisión adoptada por el propietario (`2026-12-06`)
+El propietario aprobó expresamente la **Alternativa A** ([publication-and-retention-policy.md](../architecture/publication-and-retention-policy.md): ciclo de 9 etapas, cuatro dimensiones de estado, `AuditEvent` *append-only*, metadatos+enlaces sin redistribuir PDFs, `SHA-256`, backups y retirada `<15 min`) junto con la **Opción 1 para documentos `SUSTITUIDO`** (ocultos por defecto en `GET /api/v1/documents`; consulta histórica explícita mediante `include_superseded=true` o relaciones normativas; advertencia prominente `DOCUMENTO SUSTITUIDO — NO VIGENTE`; enlace a norma sucesora; `noindex`; conservación íntegra de versiones, relaciones y auditoría). Esta decisión cierra `DEC-12` y `DEC-13`.
 
 ## 11. Criterios que obligarían a revisar la decisión
 Aprobación futura de asesoría legal que autorice almacenar/indexar copias locales de PDFs estatales (`DEC-06` OCR), reactivación futura del módulo de orientación sobre mordeduras/rabia, o crecimiento del equipo editorial que requiera flujos multi-nivel de aprobación.

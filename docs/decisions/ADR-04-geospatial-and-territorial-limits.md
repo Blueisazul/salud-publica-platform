@@ -1,10 +1,11 @@
 # ADR-04 — Estrategia geoespacial, calidad de coordenadas y límites territoriales (`DEC-07`)
 
 - **Identificador:** `ADR-04`
-- **Decisión asociada:** `DEC-07` ([docs/decisions/decision-register.md](./decision-register.md)) *(complementada por [ADR-10](./ADR-10-cartography-and-map-rendering.md) para `DEC-08` — cartografía y renderizado de mapas, en estado `Propuesto`).*
+- **Decisión asociada:** `DEC-07` ([docs/decisions/decision-register.md](./decision-register.md)) *(complementada por [ADR-10](./ADR-10-cartography-and-map-rendering.md) para `DEC-08` — cartografía y renderizado de mapas, también `Aprobado` el `2026-12-06`).*
 - **Fase:** F2 — Arquitectura y diseño funcional
 - **Fecha de redacción:** `2026-12-04`
-- **Estado:** **`Propuesto`** *(pendiente de aprobación expresa del propietario; sin descarga de shapefiles ni mapas implementados).*
+- **Fecha de aprobación:** `2026-12-06`
+- **Estado:** **`Aprobado`** *(por decisión expresa del propietario el `2026-12-06`; descarga de `DISTRITOS_LIMITES.zip` del IGN **diferida** — no descargar ni incorporar sin autorización posterior).*
 
 ---
 
@@ -69,7 +70,7 @@ Publicar directamente las coordenadas crudas de RENIPRESS en un mapa ciudadano d
 Se recomienda aprobar la **Alternativa A** (taxonomía de `7` estados de confianza, reglas deterministas anti-clústeres y anti-inversión, prohibición de centroides, compuerta de inspección autorizada de `DISTRITOS_LIMITES.zip` del IGN y revisión manual prioritaria de IPRESS públicas) y rechazar la geocodificación masiva automática en el MVP.
 
 ## 13. Estado
-**`Propuesto`** *(no aprobado; sin descarga de límites IGN ni implementación).*
+**`Aprobado`** (`2026-12-06`, por decisión expresa del propietario; sin descarga de límites IGN ni implementación todavía).
 
-## 14. Decisión pendiente del propietario
-El propietario debe decidir si aprueba esta estrategia geoespacial para cerrar `DEC-07` y si autoriza en un bloque posterior la descarga e inspección técnica local de `DISTRITOS_LIMITES.zip` del IGN (`ODC-By`).
+## 14. Decisión adoptada por el propietario (`2026-12-06`)
+El propietario aprobó expresamente la **Alternativa A** (`7` estados de confianza, reglas anti-inversión `NORTE=Lat`/`ESTE=Lon`, bloqueo de clústeres multi-UBIGEO y anomalías `>500 km`, prohibición de centroides y de `Nominatim` masivo, y revisión prioritaria con `QGIS` offline) cerrando `DEC-07`. **Compuerta diferida:** el propietario decidió expresamente **diferir la descarga e inspección de `DISTRITOS_LIMITES.zip` del IGN**; las tareas dependientes de polígonos IGN en F4 permanecen bloqueadas/diferidas hasta autorización independiente, manteniendo el respaldo determinista `UBIGEO` + *bounding box* (`DECLARADA_EN_PERU`).

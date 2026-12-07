@@ -1,6 +1,6 @@
-# Especificación de Accesibilidad WCAG 2.2 AA — SANVIA (Fase F2 — Propuesto)
+# Especificación de Accesibilidad WCAG 2.2 AA — SANVIA (Fase F2 — Aprobado)
 
-- **Estado:** **`Propuesto`** *(criterios normativos verificables y pruebas de aceptación para la implementación futura en F6 y auditoría pre-lanzamiento en F9).*
+- **Estado:** **`Aprobado`** *(criterios normativos verificables aprobados el `2026-12-06` bajo [ADR-07](../decisions/ADR-07-frontend-architecture.md); todavía no ejecutados ni auditados sobre interfaz funcional hasta F6/F9).*
 - **Estándar objetivo:** **W3C WCAG 2.2 Nivel AA** (con énfasis en navegación por teclado, contraste real, formularios seguros, alternativa no espacial para mapas y usabilidad en móviles económicos).
 
 ---
@@ -10,7 +10,7 @@
 ### 1.1 Teclado y foco (`2.1.1`, `2.1.2`, `2.4.3`, `2.4.7`, `2.4.11`)
 - **Operación 100% sin ratón:** Toda búsqueda, filtro territorial, tab `Lista`/`Mapa`, paginación, acordeón, menú móvil, modal y enlace externo debe poder operarse usando `Tab`, `Shift+Tab`, `Enter`, `Espacio`, `Escape` y teclas de flecha donde corresponda.
 - **Orden lógico:** El orden de tabulación sigue el orden visual de lectura (enlace *"Saltar al contenido principal"* como primer elemento enfocable).
-- **Foco visible y no oculto (`WCAG 2.2 2.4.11`):** Anillo `2px solid #0F5C6E` con `offset: 2px` (`7.56:1` sobre `#FFFFFF`); ningún encabezado fijo ni banner puede tapar el elemento enfocado.
+- **Foco visible y no oculto (`WCAG 2.2 2.4.11`):** Anillo `2px solid #0E6B82` (derivado oscuro accesible del color principal aprobado `#4DC6E2`) con `offset: 2px` (`6.10:1` sobre `#FFFFFF`); ningún encabezado fijo ni banner puede tapar el elemento enfocado. Los botones con fondo `#4DC6E2` usan texto oscuro `#121212` (`9.36:1`, PASS AAA).
 - **Cero trampas de teclado:** Modales y menús móviles implementan *focus trap* únicamente mientras están abiertos y se cierran siempre con `Escape`, devolviendo el foco al elemento disparador.
 - **Activación semántica:** Usar `<button>` para acciones, `<a href>` para navegación y `<select>`/`<input>` nativos siempre que sea posible (prohibido `<div onClick>`).
 

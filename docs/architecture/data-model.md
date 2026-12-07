@@ -1,6 +1,6 @@
 # Modelo de Datos Inicial y Trazabilidad — SANVIA (Fase F2)
 
-- **Estado:** **`Propuesto`** *(diseño conceptual y lógico de F2; sin migraciones ni tablas creadas todavía; vinculado a `DEC-10` / [ADR-06](../decisions/ADR-06-data-model-and-traceability.md)).*
+- **Estado:** **`Aprobado`** *(diseño conceptual y lógico aprobado por el propietario el `2026-12-06` en [ADR-06](../decisions/ADR-06-data-model-and-traceability.md) / `DEC-10`; sin migraciones ni tablas creadas todavía — base obligatoria para F3).*
 - **Alcance cubierto:** Directorio de establecimientos sanitarios (`INCLUIR`) y Biblioteca normativa basada en metadatos y enlaces oficiales (`INCLUIR`). Excluye cuentas ciudadanas, historiales clínicos, orientación sobre mordeduras/rabia (`POSPONER`) y texto completo OCR masivo (`POSPONER`).
 - **Principio rector:** Separar explícitamente **datos originales de fuente (crudo)**, **datos normalizados** y **datos validados/publicables**, garantizando trazabilidad completa e historial reconstruible.
 

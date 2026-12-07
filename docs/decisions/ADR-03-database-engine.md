@@ -4,7 +4,8 @@
 - **Decisión asociada:** `DEC-03` ([docs/decisions/decision-register.md](./decision-register.md))
 - **Fase:** F2 — Arquitectura y diseño funcional
 - **Fecha de redacción:** `2026-12-04`
-- **Estado:** **`Propuesto`** *(pendiente de aprobación expresa del propietario; ningún motor ha sido instalado ni aprobado).*
+- **Fecha de aprobación:** `2026-12-06`
+- **Estado:** **`Aprobado`** *(por decisión expresa del propietario el `2026-12-06`; sin motor instalado, base de datos desplegada ni migraciones creadas todavía).*
 
 ---
 
@@ -63,7 +64,7 @@ Se necesita definir un motor de base de datos único y proporcional que soporte 
 Se recomienda adoptar **`PostgreSQL` + `PostGIS`** como motor único de producción/staging (con `SQLite` únicamente para pruebas unitarias locales rápidas en Windows de lógica no espacial), manteniendo como alternativa de respaldo `PostgreSQL` sin `PostGIS` + validación espacial en Python solo si la decisión final sobre [ADR-08](./ADR-08-deployment-and-zero-budget-hosting.md) (`DEC-04`, `Propuesto`) impidiera habilitar la extensión `PostGIS`.
 
 ## 13. Estado
-**`Propuesto`** *(no aprobado; sin instalaciones ni migraciones creadas).*
+**`Aprobado`** (`2026-12-06`, por decisión expresa del propietario; sin instalaciones, base de datos desplegada ni migraciones creadas todavía).
 
-## 14. Decisión pendiente del propietario
-El propietario debe confirmar si aprueba **`PostgreSQL + PostGIS`** (con `SQLite` auxiliar en pruebas locales) para cerrar `DEC-03` en coherencia con la elección de alojamiento de [ADR-08](./ADR-08-deployment-and-zero-budget-hosting.md) (`DEC-04`, `Propuesto`).
+## 14. Decisión adoptada por el propietario (`2026-12-06`)
+El propietario aprobó expresamente **`PostgreSQL` + `PostGIS`** como motor de persistencia relacional y espacial del núcleo F3 (operando sobre `Neon Free PostGIS` en el Paquete 1 aprobado en [ADR-08](./ADR-08-deployment-and-zero-budget-hosting.md), con `SQLite` reservado únicamente para pruebas unitarias locales no espaciales en Windows). Esta decisión cierra `DEC-03`.

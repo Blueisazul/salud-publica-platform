@@ -1,8 +1,8 @@
 # Informe Integral de Diseño — SANVIA (Bloque F2)
 
 - **Fase:** F2 — Arquitectura y diseño funcional
-- **Fecha:** `2026-12-04` *(ampliado el `2026-12-05` con la Segunda Ola de Decisiones Arquitectónicas)*
-- **Estado global:** **`Propuesto`** *(diseño integral completo para revisión del propietario; únicamente `DEC-11` / `ADR-01` está aprobada; ningún stack tecnológico, dependencia ni módulo funcional ha sido aprobado ni implementado; F3 bloqueada).*
+- **Fecha:** `2026-12-04` *(ampliado el `2026-12-05` con la Segunda Ola y **formalizado como aprobado el `2026-12-06`** tras `F2-DECISION-GATE`)*
+- **Estado global:** **`Aprobado (F2 cerrada el 2026-12-06)`** *(`ADR-01`–`ADR-11` aprobados por decisión expresa del propietario bajo Paquete 1, color principal `#4DC6E2` y Opción 1 para `SUSTITUIDO`; `DEC-06` pospuesta; IGN `DISTRITOS_LIMITES.zip` diferido; controles manuales de GitHub pendientes; **sin código funcional, dependencias instaladas ni servicios desplegados todavía** — F3 autorizada para iniciar).*
 - **Licencia vigente (`DEC-11` aprobada):** `Apache-2.0` ([LICENSE](../../LICENSE), [ADR-01](../decisions/ADR-01-software-license.md)).
 - **Documentos complementarios de F2:** [ARCHITECTURE.md](../../ARCHITECTURE.md), [data-model.md](./data-model.md), [security-privacy-model.md](./security-privacy-model.md), [ux-ui-and-api-contracts.md](./ux-ui-and-api-contracts.md), [deployment-and-hosting-evaluation.md](./deployment-and-hosting-evaluation.md), [publication-and-retention-policy.md](./publication-and-retention-policy.md), [Sistema de Diseño SANVIA](../design-system/sanvia-design-system.md) y ADRs propuestos [ADR-02](../decisions/ADR-02-backend-framework.md) a [ADR-11](../decisions/ADR-11-publication-retention-and-traceability.md).
 
@@ -149,21 +149,20 @@ Cada fuente autorizada implementa una interfaz desacoplada (`SourceConnector`: `
 
 ---
 
-## 5. Preparación para F3 y F4 — Decisiones, Dependencias y Criterios de Entrada
+## 5. Cierre de F2 y habilitación de F3 (`2026-12-06`)
 
-Antes de autorizar el inicio de **F3 (Adquisición y procesamiento)** y **F4 (Directorio y georreferenciación)** deben cumplirse:
+Con la aprobación expresa del propietario sobre **`ADR-02` a `ADR-11`** (`2026-12-06`, sumados a `ADR-01` / `Apache-2.0`), **F2 queda formalmente cerrada** y **F3 autorizada para iniciar** bajo las siguientes condiciones vigentes:
 
-1. **Respaldo Git del trabajo acumulado** (commits de cierre F1 + `F2-DEC11` + Diseño F2) y configuración manual de seguridad en GitHub por el propietario.
-2. **Aprobación expresa del propietario sobre los ADRs propuestos:**
-   - [ADR-02](../decisions/ADR-02-backend-framework.md) (`DEC-01` — Backend)
-   - [ADR-03](../decisions/ADR-03-database-engine.md) (`DEC-03` — Base de datos)
-   - [ADR-04](../decisions/ADR-04-geospatial-and-territorial-limits.md) (`DEC-07` — Geografía y límites territoriales)
-   - [ADR-05](../decisions/ADR-05-search-strategy.md) (`DEC-09` — Búsqueda)
-   - [ADR-06](../decisions/ADR-06-data-model-and-traceability.md) (`DEC-10` — Modelo de datos y trazabilidad)
-   - [ADR-07](../decisions/ADR-07-frontend-architecture.md) (`DEC-02` — Frontend independiente, framework y Tailwind CSS v4)
-   - [ADR-08](../decisions/ADR-08-deployment-and-zero-budget-hosting.md) (`DEC-04` — Alojamiento y despliegue US\$0)
-   - [ADR-09](../decisions/ADR-09-data-acquisition-and-update-strategy.md) (`DEC-05` y `DEC-14` — Conectores de adquisición y estrategia de actualización)
-   - [ADR-10](../decisions/ADR-10-cartography-and-map-rendering.md) (`DEC-08` — Cartografía `MapLibre`/`Leaflet` + `PMTiles`)
-   - [ADR-11](../decisions/ADR-11-publication-retention-and-traceability.md) (`DEC-12` y `DEC-13` — Política de publicación, conservación y trazabilidad)
-3. **Decisión pospuesta fuera del MVP:** `DEC-06` (OCR masivo) permanece pospuesta conforme a la directriz del propietario.
-4. **Compuerta técnica IGN (bloqueante para validación punto-en-polígono en F4):** Descarga autorizada e inspección local (fuera de Git) de `DISTRITOS_LIMITES.zip` del IGN (`ODC-By`) para verificar los 9 puntos de cobertura `2026` sobre `AdministrativeArea`. **No ejecutada todavía por falta de autorización expresa.**
+1. **Núcleo y paquete aprobados (`ADR-02`–`ADR-11`):**
+   - [ADR-02](../decisions/ADR-02-backend-framework.md) (`DEC-01`): **`Django + DRF`** (Aprobado).
+   - [ADR-03](../decisions/ADR-03-database-engine.md) (`DEC-03`): **`PostgreSQL + PostGIS`** + `SQLite` dev local (Aprobado).
+   - [ADR-04](../decisions/ADR-04-geospatial-and-territorial-limits.md) (`DEC-07`): `7` estados y reglas anti-clúster (Aprobado; descarga IGN **diferida**).
+   - [ADR-05](../decisions/ADR-05-search-strategy.md) (`DEC-09`): **`PostgreSQL FTS + unaccent + pg_trgm`** (Aprobado).
+   - [ADR-06](../decisions/ADR-06-data-model-and-traceability.md) (`DEC-10`): `17` entidades + 3 capas + `AuditEvent` (Aprobado).
+   - [ADR-07](../decisions/ADR-07-frontend-architecture.md) (`DEC-02`): **Paquete 1 — `Vue 3 + TypeScript + Vite + Tailwind CSS v4`** + color principal **`#4DC6E2`** (Aprobado).
+   - [ADR-08](../decisions/ADR-08-deployment-and-zero-budget-hosting.md) (`DEC-04`): **Paquete 1 — `Topología A`** (`Cloudflare Pages/Workers` + `Render Free Web` + `Neon Free PostGIS` + `GitHub Actions`, con sus límites y *cold starts* documentados; sin despliegue autorizado todavía) (Aprobado).
+   - [ADR-09](../decisions/ADR-09-data-acquisition-and-update-strategy.md) (`DEC-05`/`DEC-14`): **`HTTPX + BS4 + Pydantic + pandas + pytest`** + `Cron`/`Task Scheduler`/`GitHub Actions` (Aprobado).
+   - [ADR-10](../decisions/ADR-10-cartography-and-map-rendering.md) (`DEC-08`): **`MapLibre GL JS + PMTiles`** compacto (`<25 MiB`) + vista Lista obligatoria (Aprobado).
+   - [ADR-11](../decisions/ADR-11-publication-retention-and-traceability.md) (`DEC-12`/`DEC-13`): Ciclo 9 etapas + **Opción 1 para `SUSTITUIDO`** (Aprobado).
+2. **Decisiones pospuestas/diferidas que siguen vigentes:** `DEC-06` (OCR masivo) y orientación rabia/mordeduras siguen **pospuestas**; la descarga e inspección de `DISTRITOS_LIMITES.zip` (IGN) sigue **diferida/bloqueada** para tareas dependientes de F4; los controles manuales de GitHub (`main` protegida, *Secret Scanning*, *Push Protection*) siguen **pendientes** del propietario.
+3. **Restricción de inicio de F3:** El inicio autorizado de F3 **no** autoriza todavía desplegar servicios en producción, asumir costes ni descargar datos no autorizados.

@@ -1,10 +1,11 @@
 # ADR-10 — Cartografía, representación geográfica y tiles estáticos (`DEC-08`)
 
 - **Identificador:** `ADR-10`
-- **Decisión asociada:** `DEC-08` (Proveedor cartográfico) ([docs/decisions/decision-register.md](./decision-register.md)) *(complementa [ADR-04](./ADR-04-geospatial-and-territorial-limits.md) / `DEC-07` — reglas geoespaciales y límites territoriales).*
+- **Decisión asociada:** `DEC-08` (Proveedor cartográfico) ([docs/decisions/decision-register.md](./decision-register.md)) *(complementa [ADR-04](./ADR-04-geospatial-and-territorial-limits.md) / `DEC-07`, también `Aprobado` el `2026-12-06`).*
 - **Fase:** F2 — Arquitectura y diseño funcional (segunda ola)
 - **Fecha de redacción:** `2026-12-05`
-- **Estado:** **`Propuesto`** *(pendiente de aprobación expresa del propietario; sin librerías instaladas, sin generación de `PMTiles` y sin descarga de `DISTRITOS_LIMITES.zip` del IGN).*
+- **Fecha de aprobación:** `2026-12-06`
+- **Estado:** **`Aprobado`** *(por decisión expresa del propietario el `2026-12-06`: **`MapLibre GL JS + PMTiles`** con extracto compacto `<25 MiB` bajo Paquete 1 y vista Lista obligatoria; sin librerías instaladas, sin generación de `PMTiles` y con descarga de `DISTRITOS_LIMITES.zip` del IGN **diferida**).*
 
 ---
 
@@ -66,8 +67,8 @@ Se recomienda **`MapLibre GL JS` (`BSD-3-Clause`) + `PMTiles` (`BSD-3-Clause`) +
 - Coste de licencias: **US\$0**.
 - Generación/actualización del archivo `peru.pmtiles`: proceso batch offline reproducible (trimestral o semestral) sin servidores SIG 24/7; alojamiento sujeto a la decisión de `ADR-08` (`DEC-04`).
 
-## 10. Condiciones de aprobación
-Aprobación expresa del propietario eligiendo entre **`MapLibre GL JS + PMTiles`** (recomendada) o **`Leaflet + protomaps-leaflet + PMTiles`**, en conjunto con la modalidad de alojamiento de `ADR-08` para archivos `>25 MiB`.
+## 10. Decisión adoptada por el propietario (`2026-12-06`)
+El propietario aprobó expresamente la **Alternativa A: `MapLibre GL JS + PMTiles`** (`@protomaps/basemaps`, `BSD-3-Clause` + datos OSM `ODbL 1.0` con atribución visible) operando dentro de las restricciones del **Paquete 1** ([ADR-08](./ADR-08-deployment-and-zero-budget-hosting.md)): archivo **`PMTiles` compacto compatible con el límite de `25 MiB` de `Cloudflare Pages`** y **vista de Lista accesible obligatoria** siempre que la cartografía no sea viable (falta de WebGL, limitación de red o registros con `is_mappable = false`). `Leaflet + protomaps-leaflet` permanece como contingencia documentada sobre el mismo formato `PMTiles`. La descarga de `DISTRITOS_LIMITES.zip` del IGN permanece **diferida**. Esta decisión cierra `DEC-08`.
 
 ## 11. Criterios que obligarían a revisar la decisión
 Tasa alta de dispositivos ciudadanos sin soporte WebGL en analítica técnica futura (migrar a `Leaflet + protomaps-leaflet`); restricción de hosting que impida servir `HTTP Range` para `PMTiles`; o cambio futuro de políticas en los builds públicos de Protomaps (generar entonces `peru.pmtiles` directamente desde extracto Geofabrik Perú con `Planetiler`, `Apache-2.0`).

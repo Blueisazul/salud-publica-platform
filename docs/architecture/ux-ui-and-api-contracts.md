@@ -1,6 +1,6 @@
 # Diseño UX/UI y Contratos API del MVP — SANVIA (Fase F2)
 
-- **Estado:** **`Propuesto`** *(especificación funcional y de contratos de F2; sin componentes visuales ni endpoints implementados todavía).*
+- **Estado:** **`Aprobado`** *(especificación funcional y de contratos aprobada por el propietario el `2026-12-06` bajo Paquete 1 y Opción 1 de [ADR-11](../decisions/ADR-11-publication-retention-and-traceability.md); sin componentes visuales ni endpoints implementados todavía).*
 - **Alcance cubierto:** Exclusivamente los dos módulos aprobados para el MVP — **(1) Directorio de establecimientos sanitarios** y **(2) Biblioteca normativa con metadatos y enlaces oficiales**. No incluye módulos pospuestos (orientación sobre mordeduras/rabia, OCR masivo, IA conversacional ni cuentas ciudadanas).
 - **Principios de experiencia:** *Mobile-first*, accesible (objetivo de diseño `WCAG 2.2 AA`, aún no implementado ni auditado sobre interfaz funcional; alineado con [accessibility.md](../design-system/accessibility.md) y [ADR-07](../decisions/ADR-07-frontend-architecture.md)), lenguaje llano en español peruano, bajo consumo de datos, transparencia de procedencia y límites no clínicos visibles en todo momento.
 
@@ -140,12 +140,13 @@ flowchart TD
   - `q` (string, max `150`): búsqueda textual sobre título, número de norma y resumen.
   - `institution` (código/slug), `document_type` (`LEY`, `DS`, `RM`, `NTS`, `DIRECTIVA`, `GUIA`), `subject` (etiqueta temática), `validity_status` (`VIGENTE`, `MODIFICADA`, `DEROGADA`, `NO_VERIFICADA`).
   - `published_from`, `published_to` (`YYYY-MM-DD`).
+  - `include_superseded` (`false` | `true`, default **`false`** — Opción 1 aprobada en [ADR-11](../decisions/ADR-11-publication-retention-and-traceability.md)).
   - `sort` (`relevance` | `published_desc` | `published_asc`, default `published_desc` sin `q`).
   - `page`, `page_size`.
-- **Respuesta `200 OK`:** Lista paginada con `id`, `norm_number`, `title`, `document_type`, `institution`, `subjects`, `published_at`, `effective_from`, `validity_status`, `publication_status`, `last_reviewed_at`, `official_url`, `pdf_url` y `disclaimer_code`. *(Regla provisional conservadora — pendiente de decisión expresa del propietario en [ADR-11](../decisions/ADR-11-publication-retention-and-traceability.md): devuelve por defecto exclusivamente documentos con `publication_status = 'PUBLICADO'` y `review_status = 'APROBADO_PUBLICACION'`. La eventual inclusión opt-in o histórica de registros con `publication_status = 'SUSTITUIDO'` con aviso prominente queda pendiente de decisión del propietario y no está aprobada ni implementada.)*
+- **Respuesta `200 OK`:** Lista paginada con `id`, `norm_number`, `title`, `document_type`, `institution`, `subjects`, `published_at`, `effective_from`, `validity_status`, `publication_status`, `superseded_by_document_id` *(nullable)*, `superseded_warning` *(obligatorio si `publication_status = 'SUSTITUIDO'`: `DOCUMENTO SUSTITUIDO — NO VIGENTE`)*, `last_reviewed_at`, `official_url`, `pdf_url` y `disclaimer_code`. *(Opción 1 aprobada el `2026-12-06`: por defecto devuelve exclusivamente `publication_status = 'PUBLICADO'` y `review_status = 'APROBADO_PUBLICACION'`; solo incluye `SUSTITUIDO` cuando `include_superseded=true`.)*
 
 ### 4.5 `GET /api/v1/documents/{id}` — Consultar ficha documental
-- **Parámetros:** `id` (identificador canónico del documento).
+- **Parámetros:** `id` (identificador canónico del documento). Permite consultar fichas `PUBLICADO` y, para trazabilidad histórica desde relaciones normativas (`NormativeRelationship`), fichas `SUSTITUIDO` (siempre con advertencia `DOCUMENTO SUSTITUIDO — NO VIGENTE`, enlace a norma sucesora y cabecera/metadato `noindex`). `NO_PUBLICADO`, `RETIRADO` y `ARCHIVADO` devuelven `404`.
 - **Campos públicos:** Todos los metadatos del documento + `version` (`version_label`, `captured_at`, `extraction_method`, `summary_plain_language`), `official_sources` (lista de URLs oficiales y fecha de última comprobación HTTP), `relationships` (`modifies`, `modified_by`, `repeals`, `repealed_by`), `provenance` y `disclaimer` no clínico/no jurídico obligatorio.
 
 ### 4.6 `GET /api/v1/sources/metadata` — Consultar metadatos y procedencia
@@ -161,7 +162,7 @@ En correspondencia con la arquitectura desacoplada propuesta en [ADR-07](../deci
 
 ### 5.1 Enrutamiento bajo un mismo dominio (reducción de CORS y complejidad)
 Se recomienda servir el frontend ciudadano y la API backend **bajo un único dominio público** mediante proxy inverso (`https://sanvia...`):
-- `/` y rutas ciudadanas (`/directorio/*`, `/normativa/*`, `/fuentes`) → **Frontend independiente** (`Nuxt Nitro` o estático `Vue+Vite`).
+- `/` y rutas ciudadanas (`/directorio/*`, `/normativa/*`, `/fuentes`) → **Frontend independiente estático** (`Vue 3 + TypeScript + Vite + Tailwind CSS v4` en `Cloudflare Pages`, Paquete 1 aprobado en `ADR-07`/`ADR-08`).
 - `/api/v1/*` → **Backend API REST** (`Django + DRF`).
 - `/admin/*` (ruta endurecida) → **Backoffice administrativo aislado** (`Django Admin`, nunca enlazado desde la interfaz ciudadana).
 - `/tiles/peru.pmtiles` → **Almacenamiento estático** con soporte HTTP `Range`.

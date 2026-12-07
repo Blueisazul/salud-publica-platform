@@ -1,7 +1,7 @@
-# Sistema de Diseño SANVIA (Fase F2 — Propuesto)
+# Sistema de Diseño SANVIA (Fase F2 — Aprobado)
 
-- **Estado:** **`Propuesto`** *(especificación visual y de arquitectura de estilos; sin paquetes instalados ni componentes productivos creados).*
-- **Tecnología de estilos propuesta:** **Tailwind CSS `v4.3.5`** (`MIT`, verificado en `registry.npmjs.org` el `2026-12-04`) con arquitectura *CSS-first* (`@theme` + variables CSS nativas).
+- **Estado:** **`Aprobado`** *(aprobado por el propietario el `2026-12-06` bajo [ADR-07](../decisions/ADR-07-frontend-architecture.md) / Paquete 1 con color principal **`#4DC6E2`**; sin paquetes instalados ni componentes implementados todavía).*
+- **Tecnología de estilos aprobada:** **Tailwind CSS `v4.3.5`** (`MIT`, verificado en `registry.npmjs.org` el `2026-12-06`) con arquitectura *CSS-first* (`@theme` + variables CSS nativas) sobre **`Vue 3 + TypeScript + Vite`**.
 - **Documentos asociados:** [design-tokens.md](./design-tokens.md) | [component-guidelines.md](./component-guidelines.md) | [accessibility.md](./accessibility.md) | [page-specifications.md](./page-specifications.md) | [ADR-07](../decisions/ADR-07-frontend-architecture.md).
 
 ---
@@ -16,7 +16,7 @@ La referencia visual suministrada (Bricx) se utiliza únicamente como inspiraci�
 | :--- | :--- | :--- |
 | Minimalismo, fondos neutros (`#FFFFFF`, `#FAFAFA`) y tinta de alto contraste (`#121212`) | Superficies luminosas y serenas que ponen el foco en datos de establecimientos, alertas de confianza y normativa oficial | Estética de tienda electrónica, *hero banners* promocionales o patrones de conversión comercial |
 | Escala tipográfica limpia (`Inter`) y espaciado modular (`6px`–`40px`) | Legibilidad prioritaria para lectura rápida en celulares económicos y situaciones de urgencia informativa | Copiar marca, logotipo, textos, fotografías, ilustraciones o activos de Bricx |
-| Tokens semánticos y componentes modulares | Paleta semántica *light-first* con acento institucional sobrio **propuesto** (azul-petróleo cívico, no aprobado aún como marca definitiva) y estados claros de confianza/vigencia | Nombres semánticos pensados para interfaz oscura copiados literalmente a una interfaz clara |
+| Tokens semánticos y componentes modulares | Paleta semántica *light-first* con color principal de identidad visual **aprobado (`#4DC6E2`)** emparejado con tinta oscura `#121212` (`9.36:1`) y derivado cian oscuro accesible (`#0E6B82`, `6.10:1`) para enlaces/foco sobre blanco, más estados claros de confianza/vigencia | Nombres semánticos pensados para interfaz oscura copiados literalmente a una interfaz clara |
 
 ---
 
@@ -66,9 +66,9 @@ Por ello se **conservan íntegros los 9 niveles de referencia** y se **proponen 
 
 ---
 
-## 4. Filosofía de color *(paleta propuesta, sujeta a aprobación)*
+## 4. Filosofía de color *(identidad visual aprobada: `#4DC6E2`)*
 
-Se parte de los neutros limpios de la referencia (`#FFFFFF`, `#FAFAFA`, `#F5F6F7`, `#121212`) evitando copiar valores pensados para modo oscuro hacia una interfaz clara. Se propone como acento institucional sobrio un **azul-petróleo cívico (`#0F5C6E`)** —identificado expresamente como **propuesta de diseño, no identidad oficial aprobada**— que transmite serenidad sanitaria y logra `7.56:1` sobre blanco. La especificación completa y la validación matemática WCAG 2.2 AA (`24/24` pares aprobados) se detallan en [design-tokens.md](./design-tokens.md).
+Se parte de los neutros limpios de la referencia (`#FFFFFF`, `#FAFAFA`, `#F5F6F7`, `#121212`) evitando copiar valores pensados para modo oscuro hacia una interfaz clara. El propietario aprobó el **`2026-12-06`** como **color principal de identidad visual de SANVIA el tono cian `#4DC6E2`** (reemplazando la propuesta preliminar anterior). Debido a la alta luminosidad de `#4DC6E2` (logra **`9.36:1`** con texto oscuro `#121212`, pero solo `2.00:1` sobre `#FFFFFF`), los botones y superficies primarias `#4DC6E2` utilizan **texto oscuro `#121212`**, mientras que los enlaces textuales y anillos de foco sobre superficies claras utilizan su derivado cian oscuro accesible **`#0E6B82`** (`6.10:1` sobre `#FFFFFF`, `5.84:1` sobre `#FAFAFA`). La especificación completa y la validación matemática WCAG 2.2 AA se detallan en [design-tokens.md](./design-tokens.md).
 
 ---
 

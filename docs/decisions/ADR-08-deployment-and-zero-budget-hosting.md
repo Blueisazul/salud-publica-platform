@@ -4,7 +4,8 @@
 - **Decisión asociada:** `DEC-04` ([docs/decisions/decision-register.md](./decision-register.md))
 - **Fase:** F2 — Arquitectura y diseño funcional (segunda ola)
 - **Fecha de redacción:** `2026-12-05`
-- **Estado:** **`Propuesto`** *(pendiente de aprobación expresa del propietario; sin cuentas creadas ni despliegues ejecutados).*
+- **Fecha de aprobación:** `2026-12-06`
+- **Estado:** **`Aprobado`** *(por decisión expresa del propietario el `2026-12-06` bajo **Paquete 1 / `Topología A`** estrictamente US\$0 sin tarjeta; sin cuentas creadas ni servicios desplegados todavía).*
 
 ---
 
@@ -54,8 +55,8 @@ Ver tabla comparativa y contraste mismo dominio vs. dominios separados en [deplo
 - Coste de licencias: **US\$0** en ambas alternativas.
 - Coste de infraestructura: **US\$0 sin tarjeta** en Alternativa A (con límites de *cold start* y `25 MiB`); **US\$0 con tarjeta/identidad** (`Oracle Always Free`, `Cat. 4`) o **~US\$4–6/mes** (micro-VPS Linux) / **US\$7+/mes** (`Render Starter`) al superar los límites del piloto.
 
-## 10. Condiciones de aprobación
-El propietario debe indicar expresamente: (1) si prefiere arrancar estrictamente sin tarjeta (**Alternativa A**, aceptando *cold starts* y límite `25 MiB`), o (2) si autoriza registrar tarjeta en **`Oracle Always Free` / `Cloudflare R2` (`Cat. 4`)** o prever un micro-VPS futuro (**Alternativa B**).
+## 10. Decisión adoptada por el propietario (`2026-12-06` — Paquete 1 / `Topología A`)
+El propietario aprobó expresamente la **Alternativa A (`Topología A` — Paquete 1 estrictamente US\$0 sin tarjeta)**: **`Cloudflare Pages/Workers`** (frontend estático `Vue 3 + TS + Vite + Tailwind CSS v4` y enrutamiento bajo mismo dominio) + **`Render Free Web Service`** (`Django + DRF` + `/admin/*`) + **`Neon Free`** (`PostgreSQL + PostGIS`) + **`GitHub Actions`** (batch programado), aceptando explícitamente sus restricciones documentadas (*cold starts* ~`50–60 s` en `Render Free`, límite `25 MiB`/archivo en `Cloudflare Pages` para `PMTiles` compacto, `10 ms` CPU en Workers y `1 GB`/`100 CU-h` en `Neon Free`). **`Topología B`** (`Oracle Always Free` / micro-VPS) se conserva como ruta de contingencia/migración futura no aprobada todavía. Esta decisión cierra `DEC-04` **sin autorizar aún la creación de cuentas externas ni el despliegue operativo**.
 
 ## 11. Criterios que obligarían a revisar la decisión
 Arranques en frío `>15 s` afectando usuarios reales; consumo `>80%` de `Neon Free` (`1 GB` o `100 CU-h/mes`); necesidad de alojar `peru.pmtiles` `>25 MiB`; cambios de términos en `Render`, `Neon` o `Cloudflare`; o habilitación de tráfico sostenido con `Nuxt SSR`.

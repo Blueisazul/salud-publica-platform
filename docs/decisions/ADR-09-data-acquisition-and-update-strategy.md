@@ -4,7 +4,8 @@
 - **Decisiones asociadas:** `DEC-05` (Sistema de adquisición de datos) y `DEC-14` (Estrategia de actualización de fuentes) ([docs/decisions/decision-register.md](./decision-register.md))
 - **Fase:** F2 — Arquitectura y diseño funcional (segunda ola)
 - **Fecha de redacción:** `2026-12-05`
-- **Estado:** **`Propuesto`** *(pendiente de aprobación expresa del propietario; sin conectores implementados, sin descargas ni scraping ejecutado).*
+- **Fecha de aprobación:** `2026-12-06`
+- **Estado:** **`Aprobado`** *(por decisión expresa del propietario el `2026-12-06`; sin conectores implementados ni descargas ejecutadas todavía).*
 
 ---
 
@@ -70,8 +71,8 @@ Aprobar:
 - Coste de licencias: **US\$0** (todas las librerías son `BSD-3`/`MIT`/`Apache-2.0`).
 - Coste operativo mínimo: ejecución mensual/semanal que tarda segundos y no requiere workers 24/7 ni `Redis`.
 
-## 10. Condiciones de aprobación
-Aprobación expresa del propietario sobre `DEC-05` y `DEC-14`, manteniendo excluidas todas las fuentes sin licencia verificada (`REUNIS`, `GEOMINSA`, `GEOIDEP`, `DIGEMID`, fotos `IMAGEN_1..3` y redistribución de PDFs).
+## 10. Decisión adoptada por el propietario (`2026-12-06`)
+El propietario aprobó expresamente la **Alternativa A (`DEC-05`)** (`HTTPX + BeautifulSoup4 + Pydantic + pandas + pytest` bajo el contrato `SourceConnector` hacia staging) y la **Alternativa 1 (`DEC-14`)** (`Cron` / `Task Scheduler` / `GitHub Actions` programado con `ETag`/`Last-Modified`/`SHA-256`), manteniendo descartados `Scrapy`, `Playwright`, `Celery`, `RQ` y `APScheduler` en el MVP y **manteniendo excluidas todas las fuentes sin licencia verificada** (`REUNIS`, `GEOMINSA`, `GEOIDEP`, `DIGEMID`, fotos `IMAGEN_1..3` y redistribución de PDFs). Esta decisión cierra `DEC-05` y `DEC-14`.
 
 ## 11. Criterios que obligarían a revisar la decisión
 Incorporación futura autorizada de `>5` portales institucionales complejos (que justifique `Scrapy`), aparición de una API oficial REST de `Gob.pe` o `SUSALUD`, reactivación futura de OCR (`DEC-06`) que exija colas asíncronas, o restricciones nuevas en `robots.txt`.
