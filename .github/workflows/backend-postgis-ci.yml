@@ -32,7 +32,7 @@ jobs:
       postgres:
         # Imagen oficial mantenida de PostGIS fijada por etiqueta exacta y digest (sin latest).
         # PostgreSQL 17 + PostGIS 3.5 compatible con Django 6.1.4 (>= PG 15), psycopg 3.3.9 y Neon Free.
-        image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f
+        image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
         env:
           # Credenciales sinteticas exclusivas de este contenedor efimero de pruebas CI.
           POSTGRES_DB: sanvia_ci_test
