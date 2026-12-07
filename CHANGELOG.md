@@ -1,8 +1,18 @@
 # Changelog — SANVIA
 
-Este archivo registra cronológicamente los hitos relevantes del proyecto siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). **Los hitos de F0–F2 bajo `[Unreleased]` corresponden a auditoría, investigación, gobernanza y arquitectura aprobada; a partir de F3 (`2026-12-06`) se incorpora el primer bloque técnico local del backend `Django + DRF` y pipeline offline con fixtures sintéticos (`F3` en estado `PARCIAL`), todavía sin producto público, sin conectores de fuentes reales, sin validación real PostgreSQL/PostGIS y sin servicios desplegados.**
+Este archivo registra cronológicamente los hitos relevantes del proyecto siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). **Los hitos de F0–F2 bajo `[Unreleased]` corresponden a auditoría, investigación, gobernanza y arquitectura aprobada; a partir de F3 (`2026-12-06`) se incorpora el backend `Django + DRF`, el pipeline offline con fixtures sintéticos y la validación real PostgreSQL 17/PostGIS 3.5 en GitHub Actions CI (`F3` continúa en estado `PARCIAL`), todavía sin producto público, sin conectores de fuentes reales y sin servicios desplegados.**
 
 ## [Unreleased]
+
+### Fase F3 — Respaldo controlado de F3 y validación real PostgreSQL/PostGIS en CI (`2026-12-07`, F3 continúa `PARCIAL`)
+- **Added**
+  - [.github/workflows/backend-postgis-ci.yml](./.github/workflows/backend-postgis-ci.yml) (commits `acd850b` y `ace09ad`): workflow de GitHub Actions con contenedor efímero fijado por digest `postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6`, permisos mínimos `contents: read`, credenciales sintéticas de pruebas, disparadores `workflow_dispatch` y `push` acotado a rutas backend/CI en `main`.
+- **Changed**
+  - **Respaldo Git del primer bloque F3:** Publicados los `76` archivos exactos preparados en `F3-01` en `origin/main` mediante el commit `9af0ea9287e383661bbe161ee444adc622fed923` (`feat(backend): initialize F3 backend skeleton, 17 entities, and offline staging pipeline`), manteniendo excluidos `renipress-dcat-metadata.xml` y `.venv/`.
+  - [backend/tests/integration_postgis/test_postgis_integration.py](./backend/tests/integration_postgis/test_postgis_integration.py): ampliada la suite real a `4` pruebas `@pytest.mark.postgis` (extensiones/tipos `geometry(4326)`/`ST_IsValid`/`ST_Contains`/`bbox`, `FTS spanish` + `sanvia_unaccent` + `pg_trgm`, `7` índices `GiST`/`GIN` + bloqueo SQL `UPDATE`/`DELETE` por trigger `trg_audit_event_append_only`, y ejecución real del ORM Django + `StagingIngestionPipeline` sobre PostgreSQL) con modo estricto `SANVIA_REQUIRE_POSTGIS=1` en CI.
+  - [ROADMAP.md](./ROADMAP.md), [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md), [CHANGELOG.md](./CHANGELOG.md) y [backend/README.md](./backend/README.md): actualizados con la evidencia real de ejecución en GitHub Actions run [`47889514632`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47889514632) (`conclusion: success`; `23/23` pruebas no espaciales + `4/4` pruebas PostgreSQL/PostGIS aprobadas, `0` fallidas, `0` omitidas; intento inicial [`47889159323`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47889159323) fallido por digest SHA-256 truncado y corregido en `ace09ad`).
+- **Note**
+  - F3 permanece en estado **`PARCIAL`** (conectores reales `SRC-01` RENIPRESS y `SRC-04` Gob.pe pendientes; compuerta IGN diferida para F4; controles manuales de GitHub pendientes del propietario; cero cambios sobre el PostgreSQL local de Windows).
 
 ### Fase F3 — Auditoría independiente del bloque inicial, endurecimiento de staging/auditoría y preparación de validación PostgreSQL/PostGIS (`2026-12-07`, resultado global `PARCIAL`; sin commit ni push)
 - **Changed**

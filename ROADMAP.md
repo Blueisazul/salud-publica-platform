@@ -1,6 +1,6 @@
 # Roadmap de SANVIA
 
-> **Estado del documento:** Actualizado el `2026-12-07` tras la **auditoría independiente del primer bloque técnico de F3**: F0, F1 y F2 completadas y respaldadas (`280b276`, `f503276`, `6df20a7`); **F3 en estado `PARCIAL`** (auditoría de código y validación local `SQLite` verificadas; validación real PostgreSQL/PostGIS y búsqueda `FTS`/`unaccent`/`pg_trgm` **`PENDIENTE`**; respaldo Git preparado sin `commit`/`push`).
+> **Estado del documento:** Actualizado el `2026-12-07` tras el **respaldo controlado de F3 (`9af0ea9`) y la validación real PostgreSQL/PostGIS en CI** (run [`47889514632`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47889514632)): F0, F1 y F2 completadas y respaldadas (`280b276`, `f503276`, `6df20a7`); **F3 en estado `PARCIAL`** (respaldo Git, workflow CI y validación real PostgreSQL 17/PostGIS 3.5 + `FTS`/`unaccent`/`pg_trgm` + trigger `AuditEvent` **`COMPLETADA Y VERIFICADA`**; conectores reales `SRC-01`/`SRC-04` **`PENDIENTE`**).
 > **Convención:** No se incluyen porcentajes de avance ni fechas estimadas de finalización; el avance se gobierna por criterios de aceptación verificados y autorización expresa entre fases.
 
 ## Resumen de fases
@@ -10,7 +10,7 @@
 | **F0** | Auditoría e inicialización | Ninguna | **Completada y respaldada** (`BLOCK-00` verificado y publicado en `origin/main`, commit `280b276`) |
 | **F1** | Investigación de fuentes, OSS y viabilidad | Cierre verificado de F0 | **`Cerrada formalmente y respaldada`** (`2026-12-04`; veredicto histórico preservado: `VIABLE CON CONDICIONES` / `F1 SUPERADA CON CONDICIONES`; `6/6` entregables en `280b276` y cierre formal en `f503276`, excluyendo `renipress-dcat-metadata.xml`) |
 | **F2** | Arquitectura y diseño funcional | Cierre formal de F1 + autorización expresa | **`Cerrada formalmente (`2026-12-06`)`** (`ADR-01`–`ADR-11` **`Aprobado`** bajo Paquete 1, `#4DC6E2` y Opción 1 `SUSTITUIDO`; `DEC-06` pospuesta; IGN diferido; GitHub manual pendiente) |
-| **F3** | Adquisición y procesamiento de información | F2 cerrada formalmente + ADRs aprobados | **`PARCIAL` (`2026-12-07`)** *(auditoría código y pruebas locales `SQLite` verificadas; validación real PostgreSQL/PostGIS y `FTS`/`unaccent`/`pg_trgm` **`PENDIENTE`**; conectores reales **`PENDIENTE`**; autorización `commit`/`push` **`PENDIENTE`**)* |
+| **F3** | Adquisición y procesamiento de información | F2 cerrada formalmente + ADRs aprobados | **`PARCIAL` (`2026-12-07`)** *(respaldo `9af0ea9` y validación real PostgreSQL 17/PostGIS 3.5 + `FTS`/`unaccent`/`pg_trgm` en CI run `47889514632` **`COMPLETADA Y VERIFICADA`**; conectores reales `SRC-01`/`SRC-04` **`PENDIENTE`**; controles manuales GitHub **`PENDIENTE`**)* |
 | **F4** | Directorio sanitario y georreferenciación | F2, F3 | **No iniciada** |
 | **F5** | Biblioteca documental y gestión normativa | F2, F3 | **No iniciada** |
 | **F6** | Orientación ciudadana | F2, F4, F5 | **No iniciada** |
@@ -99,11 +99,11 @@
 - **Riesgos conocidos:** Errores silenciosos de OCR en tablas o escaneos degradados; caídas o cambios de estructura en fuentes externas; consumo elevado de recursos en procesamiento por lotes.
 - **Estado actual:** **`PARCIAL` (`2026-12-07`)** — Desglose verificado en [backend/README.md](./backend/README.md):
   - **Auditoría de código F3:** **`COMPLETADA Y VERIFICADA`** (`73` archivos auditados; corregidas validaciones de fuentes no verificadas, duplicados en lote, `AuditEvent` ORM, `AdministrativeArea`, `DocumentVersion`, `GeographicLocation` y DDL `FTS`/`AuditEvent`).
-  - **Validación local no espacial (`SQLite`):** **`COMPLETADA Y VERIFICADA`** (`23` pruebas `pytest` aprobadas).
-  - **Validación real PostgreSQL/PostGIS:** **`PENDIENTE`** *(PostgreSQL `18.4` presente en host Windows sin extensión `postgis.control` ni BD aislada autorizada; no simulada en SQLite)*.
-  - **Validación de búsqueda (`FTS`, `unaccent`, `pg_trgm`):** **`PENDIENTE`** *(DDL y pruebas listas en `postgis_extensions.sql` y `test_postgis_integration.py`, sin ejecución contra BD real)*.
-  - **Preparación de respaldo Git:** **`COMPLETADA Y VERIFICADA`** *(staging selectivo verificado; **autorización de `commit`/`push` `PENDIENTE`**)*.
-  - **Conectores reales RENIPRESS (`SRC-01`) y Gob.pe (`SRC-04`):** **`PENDIENTE`** *(no iniciados hasta validar PostgreSQL/PostGIS; IGN diferido, controles manuales de GitHub pendientes y cero despliegues)*.
+  - **Respaldo Git del primer bloque F3:** **`COMPLETADA Y VERIFICADA`** (`76` archivos respaldados en `origin/main`, commit `9af0ea9287e383661bbe161ee444adc622fed923`, excluyendo `renipress-dcat-metadata.xml` y `.venv/`).
+  - **Workflow de CI con PostgreSQL/PostGIS efímero:** **`COMPLETADA Y VERIFICADA`** ([.github/workflows/backend-postgis-ci.yml](./.github/workflows/backend-postgis-ci.yml), commits `acd850b` y `ace09ad`; imagen fijada `postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6`).
+  - **Validación local no espacial (`SQLite`):** **`COMPLETADA Y VERIFICADA`** (`23` pruebas `pytest` aprobadas; `4` pruebas `@pytest.mark.postgis` omitidas en local sin simularse).
+  - **Validación real PostgreSQL/PostGIS y búsqueda (`FTS`, `unaccent`, `pg_trgm`) + `AuditEvent` DB en CI:** **`COMPLETADA Y VERIFICADA`** *(GitHub Actions run [`47889514632`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47889514632) el `2026-12-07`: `manage.py check`, `makemigrations --check`, `migrate`, `postgis_extensions.sql`, `23/23` pruebas no espaciales y `4/4` pruebas reales `PostGIS`/`FTS`/`unaccent`/`pg_trgm`/`AuditEvent` DB/ORM PostgreSQL aprobadas con `0` fallidas y `0` omitidas; sin instalar PostGIS en Windows ni tocar PostgreSQL local)*.
+  - **Conectores reales RENIPRESS (`SRC-01`) y Gob.pe (`SRC-04`):** **`PENDIENTE`** *(siguiente bloque autorizado de F3; IGN diferido para F4, controles manuales de GitHub pendientes del propietario y cero despliegues)*.
 
 ---
 

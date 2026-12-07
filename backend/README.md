@@ -1,6 +1,6 @@
 # Backend Modular y Pipeline de Ingesta — SANVIA (Fase F3)
 
-> **Estado:** Primer bloque técnico de **F3** auditado (`2026-12-07`, resultado global **`PARCIAL`**). Backend modular `Django + DRF`, `17` entidades aprobadas, contrato `SourceConnector` y pipeline de ingesta **offline** verificados en Windows (`23` pruebas no espaciales aprobadas en `SQLite`). **Validación real contra PostgreSQL + PostGIS + `FTS`/`unaccent`/`pg_trgm` `PENDIENTE`** (se detectó PostgreSQL `18.4` local sin `postgis.control` ni BD aislada autorizada). **Sin descargas reales, sin despliegues, sin publicación ciudadana y sin `commit`/`push`.**
+> **Estado:** Primer bloque técnico de **F3** respaldado en `origin/main` (`9af0ea9287e383661bbe161ee444adc622fed923`, `76` archivos) y validado contra **PostgreSQL `17` + PostGIS `3.5` + `FTS`/`unaccent`/`pg_trgm` reales en GitHub Actions CI** (`2026-12-07`, run [`47889514632`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47889514632), `23/23` no espaciales + `4/4` PostgreSQL/PostGIS aprobadas). **F3 continúa en estado `PARCIAL`**: conectores reales `SRC-01` (RENIPRESS) y `SRC-04` (Gob.pe) **`PENDIENTE`**, sin descargas reales, sin despliegues y sin publicación ciudadana.
 
 ---
 
@@ -76,14 +76,20 @@ $env:DJANGO_SETTINGS_MODULE = "config.settings.test"
 .\.venv\Scripts\python.exe -m pytest -m audit
 ```
 
-### Validación real contra PostgreSQL + PostGIS *(PENDIENTE — no simulada en SQLite)*
+### Validación real contra PostgreSQL + PostGIS *(COMPLETADA Y VERIFICADA en CI — no simulada en SQLite)*
 
-Cuando exista una instancia real de PostgreSQL + PostGIS (p. ej. Linux/CI o PostgreSQL local autorizado):
+El workflow [.github/workflows/backend-postgis-ci.yml](../.github/workflows/backend-postgis-ci.yml) ejecuta la validación real sobre un contenedor efímero fijado por digest (`postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6`) con `SANVIA_REQUIRE_POSTGIS=1`:
+
+- **Última ejecución verificada (`2026-12-07`):** GitHub Actions run [`47889514632`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47889514632) (`ace09ad`) — `manage.py check`, `makemigrations --check --dry-run`, `migrate --no-input`, `postgis_extensions.sql`, `23/23` pruebas no espaciales y `4/4` pruebas `@pytest.mark.postgis` aprobadas (`0` fallidas, `0` omitidas).
+- En desarrollo local Windows sin instancia PostgreSQL + PostGIS dedicada, las `4` pruebas `@pytest.mark.postgis` se omiten explícitamente sin simularse en SQLite.
+
+Para reproducir la validación contra una instancia dedicada de PostgreSQL + PostGIS:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install "psycopg[binary]==3.3.9"
 $env:SANVIA_DB_ENGINE = "postgresql"
 $env:SANVIA_POSTGIS_DATABASE_URL = "postgresql://usuario:clave@127.0.0.1:5432/sanvia_test"
+$env:SANVIA_REQUIRE_POSTGIS = "1"
 .\.venv\Scripts\python.exe backend\manage.py migrate
 # Aplicar backend/apps/establishments/postgis_extensions.sql con psql
 .\.venv\Scripts\python.exe -m pytest -m postgis -v

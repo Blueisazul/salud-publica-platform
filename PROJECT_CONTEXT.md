@@ -1,6 +1,6 @@
 # Contexto del Proyecto — SANVIA
 
-> **Estado del documento:** Actualizado el `2026-12-07` tras la **auditoría independiente del primer bloque técnico de F3** (**F3 continúa en estado `PARCIAL`**: auditoría de código y validación local `SQLite` completadas; validación real PostgreSQL/PostGIS y búsqueda `FTS`/`unaccent`/`pg_trgm` **`PENDIENTE`**; respaldo Git preparado en local sin `commit`/`push`).
+> **Estado del documento:** Actualizado el `2026-12-07` tras el **respaldo controlado de F3 (`9af0ea9`) y la validación real PostgreSQL/PostGIS en CI** (run [`47889514632`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47889514632)): **F3 continúa en estado `PARCIAL`** (respaldo Git, workflow CI y validación real PostgreSQL 17/PostGIS 3.5 + `FTS`/`unaccent`/`pg_trgm` + trigger `AuditEvent` **`COMPLETADA Y VERIFICADA`**; conectores reales `SRC-01`/`SRC-04` **`PENDIENTE`**).
 > **Última actualización:** 2026-12-07.
 
 ## 1. Identidad y estado de continuidad
@@ -14,13 +14,13 @@
   - **F2 (Arquitectura y diseño funcional):** **`Cerrada formalmente (`2026-12-06`)`** — Línea base documental reconciliada respaldada en `origin/main` (`f503276`) y decisiones formalizadas por aprobación expresa del propietario: **`11/11` ADRs del MVP aprobados** ([ADR-01](./docs/decisions/ADR-01-software-license.md)–[ADR-11](./docs/decisions/ADR-11-publication-retention-and-traceability.md)), bajo **Paquete 1** (`Django + DRF`, `PostgreSQL + PostGIS`, `17` entidades, `HTTPX/BS4/Pydantic/pandas/pytest`, `Vue 3 + TS + Vite + Tailwind CSS v4`, `MapLibre GL JS + PMTiles` `<25 MiB` + Lista, `Cloudflare Pages/Workers + Render Free Web + Neon Free PostGIS + GitHub Actions`), **color principal `#4DC6E2`** y **Opción 1** para `SUSTITUIDO`; `DEC-06` (OCR masivo) y orientación rabia/mordeduras siguen **pospuestas**.
   - **F3 (Adquisición y procesamiento):** **`PARCIAL` (`2026-12-07`)** —
     - *Auditoría de código F3:* **`COMPLETADA Y VERIFICADA`** (`73` archivos auditados + hallazgos corregidos).
-    - *Validación local no espacial (`SQLite`):* **`COMPLETADA Y VERIFICADA`** (`23` pruebas `pytest` aprobadas).
-    - *Validación real PostgreSQL/PostGIS:* **`PENDIENTE`** (se detectó PostgreSQL `18.4` local sin extensión `postgis.control` ni BD aislada autorizada).
-    - *Validación real de búsqueda (`FTS`, `unaccent`, `pg_trgm`):* **`PENDIENTE`** (DDL y pruebas listas; no ejecutadas contra BD real).
-    - *Preparación de respaldo Git:* **`COMPLETADA Y VERIFICADA`** (staging selectivo revisable; **autorización de `commit`/`push` `PENDIENTE`**).
-    - *Conectores reales RENIPRESS (`SRC-01`) / Gob.pe (`SRC-04`):* **`PENDIENTE`** (bloqueados hasta validar base PostgreSQL/PostGIS).
+    - *Respaldo Git del primer bloque F3:* **`COMPLETADA Y VERIFICADA`** (`76` archivos en `origin/main`, commit `9af0ea9287e383661bbe161ee444adc622fed923`).
+    - *Workflow CI PostgreSQL/PostGIS efímero:* **`COMPLETADA Y VERIFICADA`** ([.github/workflows/backend-postgis-ci.yml](./.github/workflows/backend-postgis-ci.yml), commits `acd850b` / `ace09ad`, imagen `postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6`).
+    - *Validación local no espacial (`SQLite`):* **`COMPLETADA Y VERIFICADA`** (`23` pruebas `pytest` aprobadas; `4` pruebas `@pytest.mark.postgis` omitidas en Windows sin simularse).
+    - *Validación real PostgreSQL/PostGIS, búsqueda (`FTS`, `unaccent`, `pg_trgm`) y `AuditEvent` DB en CI:* **`COMPLETADA Y VERIFICADA`** (run [`47889514632`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47889514632): `23/23` pruebas no espaciales + `4/4` pruebas reales PostgreSQL/PostGIS aprobadas, `0` fallidas, `0` omitidas; sin modificar PostgreSQL local).
+    - *Conectores reales RENIPRESS (`SRC-01`) / Gob.pe (`SRC-04`):* **`PENDIENTE`** (siguiente bloque autorizado; sin descargas reales ni despliegues).
   - **F4–F9:** No iniciadas.
-- **Estado técnico real:** Esqueleto backend `Django + DRF`, `17` entidades, `SourceConnector` y pipeline offline de staging auditados y verificados localmente en Windows (`Python 3.13.3` + `.venv` + `SQLite 3.49.1` no espacial); **PostgreSQL/PostGIS y FTS/unaccent/pg_trgm siguen pendientes de validación real**; sin frontend, sin servicios desplegados y sin descargas reales.
+- **Estado técnico real:** Esqueleto backend `Django + DRF`, `17` entidades, `SourceConnector` y pipeline offline de staging respaldados en `origin/main` (`9af0ea9`) y validados tanto localmente (`SQLite`, `23` pruebas no espaciales) como contra **PostgreSQL `17` + PostGIS `3.5` + `FTS`/`unaccent`/`pg_trgm` reales en GitHub Actions CI** (run `47889514632`, `4/4` pruebas espaciales/PG aprobadas); sin conectores de fuentes reales todavía, sin frontend, sin servicios desplegados y sin modificaciones al PostgreSQL local del host Windows.
 - **Licencia (`DEC-11`):** **`Apache License 2.0 (Apache-2.0)`** — **aprobada por decisión expresa del propietario el `2026-12-04`** en [docs/decisions/ADR-01-software-license.md](./docs/decisions/ADR-01-software-license.md) y formalizada con el texto oficial íntegro en [LICENSE](./LICENSE). Aplica exclusivamente al código fuente de SANVIA (separada de datos `ODC-By`/`ODbL`, normativa bajo `D.L. N.° 822` y servicios externos).
 
 ## 2. Visión y propósito
