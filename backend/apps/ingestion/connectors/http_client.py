@@ -12,11 +12,13 @@ Implementa:
 
 from __future__ import annotations
 
+import hashlib
 import random
 import threading
 import time
 from dataclasses import dataclass
-from typing import Callable
+from pathlib import Path
+from typing import Callable, Iterable
 from urllib.parse import urlparse
 from urllib.robotparser import RobotFileParser
 
@@ -33,6 +35,14 @@ class RobotsDisallowedError(PermissionError):
     """Lanzado cuando robots.txt prohibe consultar la URL solicitada."""
 
 
+class DisallowedDomainError(PermissionError):
+    """Lanzado cuando la URL inicial o de redireccion sale de los dominios autorizados."""
+
+
+class IncompleteDownloadError(IOError):
+    """Lanzado cuando una descarga streaming se interrumpe antes de completar Content-Length."""
+
+
 @dataclass(frozen=True)
 class HttpFetchResult:
     url: str
@@ -44,6 +54,8 @@ class HttpFetchResult:
     content_type: str
     not_modified: bool
     attempts: int
+    original_url: str = ""
+    size_bytes: int = 0
 
 
 class PoliteHttpClient:
@@ -58,6 +70,9 @@ class PoliteHttpClient:
         base_backoff_seconds: float = 0.5,
         default_min_delay_seconds: float = 1.0,
         respect_robots_txt: bool = True,
+        allowed_domains: Iterable[str] | None = None,
+        require_https: bool = False,
+        max_redirects: int = 5,
         transport: httpx.BaseTransport | None = None,
         sleep_fn: Callable[[float], None] = time.sleep,
         time_fn: Callable[[], float] = time.monotonic,
@@ -74,6 +89,13 @@ class PoliteHttpClient:
         self.base_backoff_seconds = base_backoff_seconds
         self.default_min_delay_seconds = default_min_delay_seconds
         self.respect_robots_txt = respect_robots_txt
+        self.allowed_domains: frozenset[str] | None = (
+            frozenset(d.lower().strip() for d in allowed_domains if d.strip())
+            if allowed_domains is not None
+            else None
+        )
+        self.require_https = require_https
+        self.max_redirects = max_redirects
         self._sleep = sleep_fn
         self._now = time_fn
         self._jitter = jitter_fn
@@ -82,6 +104,8 @@ class PoliteHttpClient:
             timeout=httpx.Timeout(timeout_seconds),
             headers={"User-Agent": user_agent},
             follow_redirects=True,
+            max_redirects=max_redirects,
+            event_hooks={"request": [self._on_request_validate]},
             transport=transport,
         )
         self._domain_locks: dict[str, threading.Lock] = {}
@@ -104,6 +128,26 @@ class PoliteHttpClient:
         if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
             raise ValueError(f"URL invalida o esquema no permitido: {url}")
         return parsed.netloc.lower()
+
+    def _on_request_validate(self, request: httpx.Request) -> None:
+        """Valida dominio y HTTPS antes de emitir cada solicitud, incluyendo saltos de redireccion."""
+        self._validate_target_url(str(request.url))
+
+    def _validate_target_url(self, url: str) -> str:
+        """Valida esquema, HTTPS obligatorio (si aplica) y lista blanca de dominios."""
+        parsed = urlparse(url)
+        scheme = parsed.scheme.lower()
+        if scheme not in {"http", "https"} or not parsed.netloc:
+            raise ValueError(f"URL invalida o esquema no permitido: {url}")
+        if self.require_https and scheme != "https":
+            raise DisallowedDomainError(f"Se requiere HTTPS para acceder a la fuente: {url}")
+        domain = parsed.netloc.lower()
+        host = domain.split(":")[0]
+        if self.allowed_domains is not None and host not in self.allowed_domains:
+            raise DisallowedDomainError(
+                f"Dominio no autorizado '{host}' para {url}. Permitidos: {sorted(self.allowed_domains)}"
+            )
+        return domain
 
     @staticmethod
     def _is_gob_pe(domain: str) -> bool:
@@ -173,7 +217,7 @@ class PoliteHttpClient:
         last_modified: str = "",
     ) -> HttpFetchResult:
         """Ejecuta GET respetando concurrencia 1/dominio, robots.txt, reintentos y 304."""
-        domain = self._normalize_domain(url)
+        domain = self._validate_target_url(url)
         lock = self._get_domain_lock(domain)
 
         headers: dict[str, str] = {"User-Agent": self.user_agent}
@@ -193,10 +237,13 @@ class PoliteHttpClient:
                 try:
                     response = self._client.get(url, headers=headers)
                     self._last_request_at[domain] = self._now()
+                    final_url = str(response.url)
+                    self._validate_target_url(final_url)
 
                     if response.status_code == 304:
                         return HttpFetchResult(
-                            url=str(response.url),
+                            url=final_url,
+                            original_url=url,
                             status_code=304,
                             content=b"",
                             sha256="",
@@ -205,6 +252,7 @@ class PoliteHttpClient:
                             content_type=response.headers.get("Content-Type", ""),
                             not_modified=True,
                             attempts=attempts,
+                            size_bytes=0,
                         )
 
                     if response.status_code in RETRYABLE_STATUS_CODES:
@@ -218,7 +266,8 @@ class PoliteHttpClient:
                     response.raise_for_status()
                     body = response.content
                     return HttpFetchResult(
-                        url=str(response.url),
+                        url=final_url,
+                        original_url=url,
                         status_code=response.status_code,
                         content=body,
                         sha256=compute_sha256(body),
@@ -227,8 +276,124 @@ class PoliteHttpClient:
                         content_type=response.headers.get("Content-Type", ""),
                         not_modified=False,
                         attempts=attempts,
+                        size_bytes=len(body),
                     )
                 except httpx.TimeoutException as exc:
+                    self._last_request_at[domain] = self._now()
+                    last_exc = exc
+                    if attempts <= self.max_retries:
+                        backoff = self.base_backoff_seconds * (2 ** (attempts - 1))
+                        jitter = self._jitter(0.0, backoff * 0.5)
+                        self._sleep(backoff + jitter)
+                        continue
+                    raise
+
+            assert last_exc is not None
+            raise last_exc
+
+    def download_to_file(
+        self,
+        url: str,
+        destination_path: Path,
+        *,
+        etag: str = "",
+        last_modified: str = "",
+        chunk_size: int = 65536,
+    ) -> HttpFetchResult:
+        """Descarga un recurso en streaming a disco con SHA-256 incremental y control de truncamiento."""
+        domain = self._validate_target_url(url)
+        lock = self._get_domain_lock(domain)
+
+        headers: dict[str, str] = {"User-Agent": self.user_agent}
+        if etag:
+            headers["If-None-Match"] = etag
+        if last_modified:
+            headers["If-Modified-Since"] = last_modified
+
+        destination_path.parent.mkdir(parents=True, exist_ok=True)
+        temp_path = destination_path.with_suffix(destination_path.suffix + ".part")
+
+        with lock:
+            min_delay = self._check_robots(url, domain)
+            attempts = 0
+            last_exc: Exception | None = None
+
+            while attempts <= self.max_retries:
+                attempts += 1
+                self._enforce_rate_limit(domain, min_delay)
+                try:
+                    with self._client.stream("GET", url, headers=headers) as response:
+                        self._last_request_at[domain] = self._now()
+                        final_url = str(response.url)
+                        self._validate_target_url(final_url)
+
+                        if response.status_code == 304:
+                            return HttpFetchResult(
+                                url=final_url,
+                                original_url=url,
+                                status_code=304,
+                                content=b"",
+                                sha256="",
+                                etag=response.headers.get("ETag", etag),
+                                last_modified=response.headers.get("Last-Modified", last_modified),
+                                content_type=response.headers.get("Content-Type", ""),
+                                not_modified=True,
+                                attempts=attempts,
+                                size_bytes=0,
+                            )
+
+                        if response.status_code in RETRYABLE_STATUS_CODES:
+                            if attempts <= self.max_retries:
+                                backoff = self.base_backoff_seconds * (2 ** (attempts - 1))
+                                jitter = self._jitter(0.0, backoff * 0.5)
+                                self._sleep(backoff + jitter)
+                                continue
+                            response.raise_for_status()
+
+                        response.raise_for_status()
+
+                        expected_length_raw = response.headers.get("Content-Length", "").strip()
+                        expected_length = (
+                            int(expected_length_raw) if expected_length_raw.isdigit() else None
+                        )
+                        hasher = hashlib.sha256()
+                        total_bytes = 0
+
+                        try:
+                            with temp_path.open("wb") as handle:
+                                for chunk in response.iter_bytes(chunk_size=chunk_size):
+                                    if not chunk:
+                                        continue
+                                    handle.write(chunk)
+                                    hasher.update(chunk)
+                                    total_bytes += len(chunk)
+                        except Exception:
+                            temp_path.unlink(missing_ok=True)
+                            raise
+
+                        if expected_length is not None and total_bytes != expected_length:
+                            temp_path.unlink(missing_ok=True)
+                            raise IncompleteDownloadError(
+                                f"Descarga incompleta para {final_url}: recibidos {total_bytes} bytes "
+                                f"de {expected_length} declarados en Content-Length."
+                            )
+
+                        temp_path.replace(destination_path)
+                        return HttpFetchResult(
+                            url=final_url,
+                            original_url=url,
+                            status_code=response.status_code,
+                            content=b"",
+                            sha256=hasher.hexdigest(),
+                            etag=response.headers.get("ETag", ""),
+                            last_modified=response.headers.get("Last-Modified", ""),
+                            content_type=response.headers.get("Content-Type", ""),
+                            not_modified=False,
+                            attempts=attempts,
+                            size_bytes=total_bytes,
+                        )
+                except (httpx.TimeoutException, httpx.StreamError, IncompleteDownloadError) as exc:
+                    temp_path.unlink(missing_ok=True)
                     self._last_request_at[domain] = self._now()
                     last_exc = exc
                     if attempts <= self.max_retries:

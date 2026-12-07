@@ -1,8 +1,22 @@
 # Changelog — SANVIA
 
-Este archivo registra cronológicamente los hitos relevantes del proyecto siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). **Los hitos de F0–F2 bajo `[Unreleased]` corresponden a auditoría, investigación, gobernanza y arquitectura aprobada; a partir de F3 (`2026-12-06`) se incorpora el backend `Django + DRF`, el pipeline offline con fixtures sintéticos y la validación real PostgreSQL 17/PostGIS 3.5 en GitHub Actions CI (`F3` continúa en estado `PARCIAL`), todavía sin producto público, sin conectores de fuentes reales y sin servicios desplegados.**
+Este archivo registra cronológicamente los hitos relevantes del proyecto siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). **Los hitos de F0–F2 bajo `[Unreleased]` corresponden a auditoría, investigación, gobernanza y arquitectura aprobada; en F3 (`2026-12-06` a `2026-12-07`) se incorporan el backend `Django + DRF`, la validación real PostgreSQL 17/PostGIS 3.5 en GitHub Actions CI y el primer conector real `SRC-01` RENIPRESS hacia staging (`F3` continúa en estado `PARCIAL`), todavía sin producto público, sin conector `SRC-04` y sin servicios desplegados.**
 
 ## [Unreleased]
+
+### Fase F3 — `F3-03`: Primer conector real `SRC-01` RENIPRESS / PNDA y procesamiento controlado en staging (`2026-12-07`, local sin commit/push; F3 continúa `PARCIAL`)
+- **Added**
+  - [backend/apps/ingestion/connectors/renipress.py](./backend/apps/ingestion/connectors/renipress.py): adaptador `RenipressPndaConnector` sobre el contrato `SourceConnector` con verificación de licencia `ODC-By` (`BeautifulSoup4`), parseo de DCAT XML oficial (`1e0be7ce-922c-4a84-a434-619d7d9987f9`), procesamiento con `csv` estándar (`utf-8-sig`, separador `;`), exclusión de `IMAGEN_1..3`, preservación no destructiva de artefactos crudos y sidecars `.evidence.json` bajo `backend/var/` (excluido de Git) y detección de clústeres espaciales multi-UBIGEO (`INCONSISTENCIA_TERRITORIAL`).
+  - [backend/apps/ingestion/management/commands/ingest_renipress_staging.py](./backend/apps/ingestion/management/commands/ingest_renipress_staging.py): comando controlado de staging (`--offline-csv` o `--live --confirm-live`) con informe JSON reproducible y `approval_status = PENDING`.
+  - [backend/tests/connectors/test_renipress_connector.py](./backend/tests/connectors/test_renipress_connector.py) y fixtures sintéticos (`renipress_synthetic_v1.csv`, `renipress_synthetic_v2_changed.csv`, `renipress_synthetic_dcat.xml`, `renipress_synthetic_dataset.html`): cobertura offline de los 9 escenarios del pipeline más prueba opt-in `@pytest.mark.live_source` (`SANVIA_RUN_LIVE_RENIPRESS=1`).
+  - [docs/architecture/connector-src01-renipress.md](./docs/architecture/connector-src01-renipress.md): especificación operativa y de trazabilidad del conector `SRC-01`.
+- **Changed**
+  - [backend/apps/ingestion/connectors/http_client.py](./backend/apps/ingestion/connectors/http_client.py), [base.py](./backend/apps/ingestion/connectors/base.py), [__init__.py](./backend/apps/ingestion/connectors/__init__.py) y [pipeline.py](./backend/apps/ingestion/pipeline.py): añadida descarga streaming `download_to_file()` con control de truncamiento (`Content-Length`), validación de dominio/HTTPS en solicitudes y redirecciones (`event_hooks`), exportación del conector `SRC-01`, manejo auditable de fallos en `fetch_metadata()` e inserción eficiente en lotes (`bulk_create`) para cortes completos (`36,388` filas).
+  - [backend/apps/validation/schemas.py](./backend/apps/validation/schemas.py): añadido esquema Pydantic `RenipressEstablishmentRow` con normalización no destructiva (`NORTE=Latitud`, `ESTE=Longitud`, sin intercambio silencioso ni auto-verificación).
+  - [.gitignore](./.gitignore) y [pyproject.toml](./pyproject.toml): excluido `backend/var/` del repositorio y registrado marcador `live_source`.
+  - [ROADMAP.md](./ROADMAP.md), [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md), [CHANGELOG.md](./CHANGELOG.md), [backend/README.md](./backend/README.md) y [docs/research/source-inventory.md](./docs/research/source-inventory.md): registrada evidencia real verificada de `RENIPRESS_30-11-2026.csv` (`SHA-256: 0ebc091815f7926f8cc3439d5cd8375a7dd5733ccbe9a0cb74f916288eb9d8be`, `36,388` leídos, `36,368` válidos en staging, `20` inválidos sin `NOMBRE`, idempotencia `HTTP 304` y `SHA-256`, `0` publicaciones automáticas).
+- **Note**
+  - Cambios locales sin `commit`/`push` (pendiente de autorización expresa para respaldo y ejecución en CI PostgreSQL/PostGIS). F3 continúa `PARCIAL` (`SRC-04` Gob.pe pendiente).
 
 ### Fase F3 — Respaldo controlado de F3 y validación real PostgreSQL/PostGIS en CI (`2026-12-07`, F3 continúa `PARCIAL`)
 - **Added**

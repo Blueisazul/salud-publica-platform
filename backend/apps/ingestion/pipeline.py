@@ -62,11 +62,13 @@ class StagingIngestionPipeline:
     def _latest_payload_hashes(source_resource: SourceResource) -> dict[str, str]:
         """Obtiene el ultimo payload_sha256 registrado por external_record_id."""
         latest: dict[str, str] = {}
-        qs = Evidence.objects.filter(
-            ingestion_run__source_resource=source_resource
-        ).order_by("captured_at", "id")
-        for ev in qs:
-            latest[ev.external_record_id] = ev.payload_sha256
+        qs = (
+            Evidence.objects.filter(ingestion_run__source_resource=source_resource)
+            .order_by("captured_at", "id")
+            .values_list("external_record_id", "payload_sha256")
+        )
+        for ext_id, payload_sha in qs.iterator(chunk_size=2000):
+            latest[ext_id] = payload_sha
         return latest
 
     @transaction.atomic
@@ -85,7 +87,56 @@ class StagingIngestionPipeline:
             )
 
         previous_run = self._last_successful_run(source_resource)
-        metadata = connector.fetch_metadata()
+        try:
+            metadata = connector.fetch_metadata()
+        except Exception as exc:
+            now = timezone.now()
+            run = IngestionRun.objects.create(
+                source_resource=source_resource,
+                extraction_method="METADATA_FETCH_FAILED",
+                run_status=IngestionRun.RunStatus.FAILED,
+                validation_status=IngestionRun.ValidationStatus.FAILED,
+                errors_count=1,
+                approval_status=IngestionRun.ApprovalStatus.PENDING,
+                finished_at=now,
+                report_json={"fatal_error": str(exc)},
+            )
+            ValidationIssue.objects.create(
+                ingestion_run=run,
+                entity_type="SourceResource",
+                entity_id=source_resource.resource_identifier,
+                issue_code="COLLECTION_ERROR",
+                severity=ValidationIssue.Severity.CRITICA,
+                description=f"Fallo al verificar metadatos de la fuente: {exc}",
+            )
+            AuditEvent.objects.create(
+                actor_type=AuditEvent.ActorType.SYSTEM_INGESTION,
+                actor_id=actor_id,
+                entity_type="IngestionRun",
+                entity_id=str(run.pk),
+                event_type="INGESTION_FAILED",
+                diff_after_json={"run_status": run.run_status, "error": str(exc)},
+                ingestion_run=run,
+            )
+            report = RunReport(
+                source_code=source.code,
+                resource_identifier=source_resource.resource_identifier,
+                canonical_url=source_resource.canonical_url,
+                extraction_method="METADATA_FETCH_FAILED",
+                captured_at=now,
+                resource_hash_sha256="",
+                http_etag="",
+                http_last_modified="",
+                not_modified=False,
+                records_seen=0,
+                valid_records_count=0,
+                errors_count=1,
+                warnings_count=0,
+                validation_status=IngestionRun.ValidationStatus.FAILED,
+                approval_status=IngestionRun.ApprovalStatus.PENDING,
+                fatal_error=str(exc),
+            )
+            return PipelineExecutionOutcome(run=run, report=report, evidences_created=0, issues_created=1)
 
         run = IngestionRun.objects.create(
             source_resource=source_resource,
@@ -206,20 +257,24 @@ class StagingIngestionPipeline:
         duplicate_errors = 0
         seen_external_ids: set[str] = set()
         issues_created = 0
+        evidence_batch: list[Evidence] = []
+        issue_batch: list[ValidationIssue] = []
 
         for rec in validation.valid_records:
             if rec.external_record_id in seen_external_ids:
                 duplicate_errors += 1
-                ValidationIssue.objects.create(
-                    ingestion_run=run,
-                    entity_type=rec.entity_type,
-                    entity_id=rec.external_record_id,
-                    issue_code="DUPLICATE_EXTERNAL_RECORD_ID",
-                    severity=ValidationIssue.Severity.ALTA,
-                    description=(
-                        f"Identificador externo duplicado dentro del mismo lote: "
-                        f"{rec.external_record_id}."
-                    ),
+                issue_batch.append(
+                    ValidationIssue(
+                        ingestion_run=run,
+                        entity_type=rec.entity_type,
+                        entity_id=rec.external_record_id,
+                        issue_code="DUPLICATE_EXTERNAL_RECORD_ID",
+                        severity=ValidationIssue.Severity.ALTA,
+                        description=(
+                            f"Identificador externo duplicado dentro del mismo lote: "
+                            f"{rec.external_record_id}."
+                        ),
+                    )
                 )
                 issues_created += 1
                 continue
@@ -228,26 +283,36 @@ class StagingIngestionPipeline:
             prev_hash = prior_hashes.get(rec.external_record_id)
             if prev_hash != rec.payload_sha256:
                 records_changed += 1
-            Evidence.objects.create(
-                ingestion_run=run,
-                external_record_id=rec.external_record_id,
-                source_url=rec.source_url,
-                payload_sha256=rec.payload_sha256,
-                raw_payload_json=rec.raw_payload if allow_raw else None,
-                license_note=license_note,
+            evidence_batch.append(
+                Evidence(
+                    ingestion_run=run,
+                    external_record_id=rec.external_record_id,
+                    source_url=rec.source_url,
+                    payload_sha256=rec.payload_sha256,
+                    raw_payload_json=rec.raw_payload if allow_raw else None,
+                    license_note=license_note,
+                )
             )
             evidences_created += 1
 
+        if evidence_batch:
+            Evidence.objects.bulk_create(evidence_batch, batch_size=2000)
+
         for issue in validation.issues:
-            ValidationIssue.objects.create(
-                ingestion_run=run,
-                entity_type=issue.entity_type,
-                entity_id=issue.entity_id,
-                issue_code=issue.issue_code,
-                severity=issue.severity,
-                description=issue.description,
+            issue_batch.append(
+                ValidationIssue(
+                    ingestion_run=run,
+                    entity_type=issue.entity_type,
+                    entity_id=issue.entity_id,
+                    issue_code=issue.issue_code,
+                    severity=issue.severity,
+                    description=issue.description,
+                )
             )
             issues_created += 1
+
+        if issue_batch:
+            ValidationIssue.objects.bulk_create(issue_batch, batch_size=2000)
 
         total_errors = validation.errors_count + duplicate_errors
         if validation.fatal_file_error or (total_errors > 0 and evidences_created == 0):

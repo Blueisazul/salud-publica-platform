@@ -7,8 +7,9 @@ esquemas de URL seguros y limites geograficos de Peru sin correccion automatica)
 from __future__ import annotations
 
 import re
-from datetime import date
-from decimal import Decimal
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -17,7 +18,93 @@ PERU_LAT_MAX = Decimal("0.1")
 PERU_LON_MIN = Decimal("-81.5")
 PERU_LON_MAX = Decimal("-68.5")
 
-PLACEHOLDER_PHONES = {"NO TIENE", "ACTUALIZAR", "0", "S/N", "000-000000", ""}
+PLACEHOLDER_PHONES = {"NO TIENE", "ACTUALIZAR", "0", "S/N", "000-000000", "-", "--", ""}
+
+RENIPRESS_PUBLIC_INSTITUTIONS = frozenset(
+    {
+        "MINSA",
+        "GOBIERNO REGIONAL",
+        "ESSALUD",
+        "SANIDAD DEL EJERCITO",
+        "SANIDAD DEL EJERCITO DEL PERU",
+        "SANIDAD PNP",
+        "SANIDAD DE LA POLICIA NACIONAL DEL PERU",
+        "SANIDAD MARINA",
+        "SANIDAD DE LA MARINA DE GUERRA DEL PERU",
+        "SANIDAD FAP",
+        "SANIDAD DE LA FUERZA AEREA DEL PERU",
+        "MUNICIPALIDAD PROVINCIAL",
+        "MUNICIPALIDAD DISTRITAL",
+        "INPE",
+    }
+)
+
+
+def _collapse_spaces(value: str) -> str:
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def _strip_float_suffix(value: str) -> str:
+    """Normaliza codigos numericos serializados con '.0' en RENIPRESS (ej. '25.0' -> '25')."""
+    cleaned = value.strip()
+    if re.fullmatch(r"\d+\.0+", cleaned):
+        return cleaned.split(".", 1)[0]
+    return cleaned
+
+
+def _parse_optional_decimal(raw_value: str) -> tuple[Decimal | None, bool]:
+    """Parsea un valor decimal sin inventar ni corregir silenciosamente."""
+    cleaned = raw_value.strip()
+    if cleaned in ("", "NULL", "null", "None", "NA", "N/A"):
+        return None, False
+    try:
+        dec = Decimal(cleaned)
+        if not dec.is_finite():
+            return None, True
+        return dec, False
+    except (InvalidOperation, ValueError):
+        return None, True
+
+
+def _parse_renipress_date(raw_value: str) -> tuple[date | None, bool]:
+    """Parsea INICIO_ACTIVIDAD del CSV real ('YYYY-MM-DD HH:MM:SS' o 'YYYY-MM-DD' / 'DD/MM/YYYY')."""
+    cleaned = raw_value.strip()
+    if not cleaned or cleaned.upper() in {"NULL", "NONE", "NA", "N/A"}:
+        return None, False
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y"):
+        try:
+            return datetime.strptime(cleaned, fmt).date(), False
+        except ValueError:
+            continue
+    return None, True
+
+
+def normalize_renipress_operational_status(raw_status: str) -> str | None:
+    """Mapea ESTADO oficial de RENIPRESS a Establishment.OperationalStatus sin perder el original."""
+    upper = _collapse_spaces(raw_status).upper()
+    if upper == "ACTIVO":
+        return "ACTIVO"
+    if upper.startswith("CIERRE TEMPORAL"):
+        return "CIERRE_TEMPORAL"
+    if upper.startswith("BAJA PROVISIONAL"):
+        return "BAJA_PROVISIONAL"
+    if upper.startswith("BAJA DEFINITIVA"):
+        return "BAJA_DEFINITIVA"
+    return None
+
+
+def map_renipress_sector_type(raw_institution: str) -> tuple[str, bool]:
+    """Clasifica INSTITUCION de RENIPRESS en PUBLICO/PRIVADO/MIXTO. Retorna (sector, is_known)."""
+    upper = _collapse_spaces(raw_institution).upper()
+    if upper == "PRIVADO":
+        return "PRIVADO", True
+    if upper in RENIPRESS_PUBLIC_INSTITUTIONS:
+        return "PUBLICO", True
+    if upper == "MIXTO":
+        return "MIXTO", True
+    if upper == "OTRO":
+        return "MIXTO", False
+    return "MIXTO", False
 
 
 class SyntheticEstablishmentRow(BaseModel):
@@ -104,3 +191,329 @@ class SyntheticDocumentRow(BaseModel):
         if not (lower.startswith("https://") or lower.startswith("http://")):
             raise ValueError("official_url debe usar esquema http:// o https://.")
         return value
+
+
+class RenipressEstablishmentRow(BaseModel):
+    """Contrato Pydantic estricto para una fila real del CSV oficial de RENIPRESS (SRC-01).
+
+    Invariantes (ADR-04 / ADR-06 / ADR-09 / source-inventory.md):
+    - Conserva todos los valores originales junto con los valores normalizados.
+    - NO incluye columnas de imagenes (IMAGEN_1..3 / FE_ACT_IMAGEN_1..3).
+    - Respeta el mapeo real verificado del CSV: NORTE = Latitud WGS84, ESTE = Longitud WGS84
+      (documentando la inversion historica del PDF 'Diccionario de datos RENIPRESS.pdf').
+    - NUNCA intercambia silenciosamente latitud y longitud ni inventa valores ausentes.
+    - NUNCA marca ubicaciones como verificadas (validacion poligonal IGN diferida a F4).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    COD_IPRESS: str = Field(min_length=1, max_length=16)
+    NOMBRE: str = Field(min_length=1, max_length=500)
+    INSTITUCION: str = Field(min_length=1, max_length=255)
+    CLASIFICACION: str = Field(default="", max_length=512)
+    TIPO_ESTABLECIMIENTO: str = Field(default="", max_length=255)
+    DEPARTAMENTO: str = Field(min_length=1, max_length=160)
+    PROVINCIA: str = Field(min_length=1, max_length=160)
+    DISTRITO: str = Field(min_length=1, max_length=160)
+    UBIGEO: str = Field(min_length=1, max_length=16)
+    DIRECCION: str = Field(default="", max_length=1000)
+    CO_DISA: str = Field(default="", max_length=64)
+    COD_RED: str = Field(default="", max_length=64)
+    COD_MICRORRED: str = Field(default="", max_length=64)
+    DISA: str = Field(default="", max_length=255)
+    RED: str = Field(default="", max_length=255)
+    MICRORED: str = Field(default="", max_length=255)
+    COD_UE: str = Field(default="", max_length=64)
+    UNIDAD_EJECUTORA: str = Field(default="", max_length=255)
+    CATEGORIA: str = Field(default="", max_length=64)
+    TELEFONO: str = Field(default="", max_length=255)
+    HORARIO: str = Field(default="", max_length=500)
+    INICIO_ACTIVIDAD: str = Field(default="", max_length=64)
+    ESTADO: str = Field(min_length=1, max_length=128)
+    NORTE: str = Field(default="", max_length=64)
+    ESTE: str = Field(default="", max_length=64)
+
+    @field_validator("COD_IPRESS")
+    @classmethod
+    def validate_cod_ipress(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not re.fullmatch(r"\d{8}", cleaned):
+            raise ValueError(
+                f"COD_IPRESS invalido ({value!r}): se requieren exactamente 8 digitos con ceros a la izquierda."
+            )
+        return value
+
+    @field_validator("NOMBRE")
+    @classmethod
+    def validate_nombre(cls, value: str) -> str:
+        if len(_collapse_spaces(value)) < 2:
+            raise ValueError("NOMBRE debe tener al menos 2 caracteres utiles.")
+        return value
+
+    @field_validator("INSTITUCION", "DEPARTAMENTO", "PROVINCIA", "DISTRITO")
+    @classmethod
+    def validate_non_empty_text(cls, value: str) -> str:
+        if not _collapse_spaces(value):
+            raise ValueError("Campo obligatorio vacio tras normalizar espacios.")
+        return value
+
+    @field_validator("UBIGEO")
+    @classmethod
+    def validate_ubigeo(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not re.fullmatch(r"\d{6}", cleaned):
+            raise ValueError(f"UBIGEO invalido ({value!r}): debe contener exactamente 6 digitos.")
+        dept_prefix = int(cleaned[:2])
+        if not (1 <= dept_prefix <= 25):
+            raise ValueError(
+                f"UBIGEO con prefijo departamental fuera de rango oficial Peru (01-25): {cleaned}"
+            )
+        return value
+
+    @field_validator("ESTADO")
+    @classmethod
+    def validate_estado(cls, value: str) -> str:
+        if normalize_renipress_operational_status(value) is None:
+            raise ValueError(f"ESTADO de actividad RENIPRESS no reconocido: {value!r}")
+        return value
+
+    @property
+    def cod_ipress_normalized(self) -> str:
+        return self.COD_IPRESS.strip()
+
+    @property
+    def ubigeo_normalized(self) -> str:
+        return self.UBIGEO.strip()
+
+    @property
+    def operational_status_normalized(self) -> str:
+        mapped = normalize_renipress_operational_status(self.ESTADO)
+        assert mapped is not None
+        return mapped
+
+    @property
+    def phone_is_placeholder(self) -> bool:
+        cleaned = _collapse_spaces(self.TELEFONO).upper()
+        return cleaned in PLACEHOLDER_PHONES
+
+    def evaluate_coordinates(self) -> dict[str, Any]:
+        """Evalua NORTE (latitud) y ESTE (longitud) sin intercambiar ni marcar como verificado."""
+        norte_dec, norte_err = _parse_optional_decimal(self.NORTE)
+        este_dec, este_err = _parse_optional_decimal(self.ESTE)
+        issues: list[tuple[str, str, str]] = []
+
+        if norte_err or este_err:
+            issues.append(
+                (
+                    "COORDENADA_INVALIDA",
+                    "ALTA",
+                    f"Registro {self.cod_ipress_normalized} con coordenada no numerica "
+                    f"(NORTE={self.NORTE!r}, ESTE={self.ESTE!r}); is_mappable=False.",
+                )
+            )
+            return {
+                "raw_norte_lat": self.NORTE,
+                "raw_este_lon": self.ESTE,
+                "parsed_lat": None,
+                "parsed_lon": None,
+                "confidence_state": "COORDENADA_INVALIDA",
+                "precision_level": "NINGUNA",
+                "is_mappable": False,
+                "geo_verified": False,
+                "ign_polygon_validated": False,
+                "issues": issues,
+            }
+
+        if norte_dec is None or este_dec is None:
+            issues.append(
+                (
+                    "SIN_COORDENADAS",
+                    "MEDIA",
+                    f"Registro {self.cod_ipress_normalized} sin coordenadas completas "
+                    f"(NORTE={self.NORTE!r}, ESTE={self.ESTE!r}); is_mappable=False.",
+                )
+            )
+            return {
+                "raw_norte_lat": self.NORTE,
+                "raw_este_lon": self.ESTE,
+                "parsed_lat": None,
+                "parsed_lon": None,
+                "confidence_state": "SIN_COORDENADAS",
+                "precision_level": "NINGUNA",
+                "is_mappable": False,
+                "geo_verified": False,
+                "ign_polygon_validated": False,
+                "issues": issues,
+            }
+
+        if norte_dec == Decimal("0") and este_dec == Decimal("0"):
+            issues.append(
+                (
+                    "COORDENADA_INVALIDA",
+                    "ALTA",
+                    f"Registro {self.cod_ipress_normalized} con coordenada nula (0, 0); is_mappable=False.",
+                )
+            )
+            return {
+                "raw_norte_lat": self.NORTE,
+                "raw_este_lon": self.ESTE,
+                "parsed_lat": str(norte_dec),
+                "parsed_lon": str(este_dec),
+                "confidence_state": "COORDENADA_INVALIDA",
+                "precision_level": "NINGUNA",
+                "is_mappable": False,
+                "geo_verified": False,
+                "ign_polygon_validated": False,
+                "issues": issues,
+            }
+
+        if not (
+            PERU_LAT_MIN <= norte_dec <= PERU_LAT_MAX
+            and PERU_LON_MIN <= este_dec <= PERU_LON_MAX
+        ):
+            issues.append(
+                (
+                    "FUERA_DE_PERU",
+                    "CRITICA",
+                    f"Registro {self.cod_ipress_normalized} fuera del bounding box de Peru "
+                    f"(NORTE/lat={norte_dec}, ESTE/lon={este_dec}); no se invierte ni corrige silenciosamente.",
+                )
+            )
+            return {
+                "raw_norte_lat": self.NORTE,
+                "raw_este_lon": self.ESTE,
+                "parsed_lat": str(norte_dec),
+                "parsed_lon": str(este_dec),
+                "confidence_state": "FUERA_DE_PERU",
+                "precision_level": "NINGUNA",
+                "is_mappable": False,
+                "geo_verified": False,
+                "ign_polygon_validated": False,
+                "issues": issues,
+            }
+
+        return {
+            "raw_norte_lat": self.NORTE,
+            "raw_este_lon": self.ESTE,
+            "parsed_lat": str(norte_dec),
+            "parsed_lon": str(este_dec),
+            "confidence_state": "DECLARADA_EN_PERU",
+            "precision_level": "APROXIMADA",
+            "is_mappable": False,  # Staging: nunca marcar mapeable/verificado sin validacion F4/revision
+            "geo_verified": False,
+            "ign_polygon_validated": False,
+            "issues": issues,
+        }
+
+    def to_normalized_staging_payload(
+        self,
+        *,
+        source_code: str,
+        resource_version: str,
+    ) -> tuple[dict[str, Any], list[tuple[str, str, str]]]:
+        """Genera normalizacion no destructiva + incidencias de calidad no bloqueantes."""
+        warnings: list[tuple[str, str, str]] = []
+        sector_type, known_institution = map_renipress_sector_type(self.INSTITUCION)
+        if not known_institution:
+            warnings.append(
+                (
+                    "INSTITUTION_SECTOR_UNMAPPED",
+                    "BAJA",
+                    f"INSTITUCION {self.INSTITUCION!r} mapeada conservadoramente a sector MIXTO.",
+                )
+            )
+
+        if not _collapse_spaces(self.CLASIFICACION) or not _collapse_spaces(self.TIPO_ESTABLECIMIENTO):
+            warnings.append(
+                (
+                    "MISSING_ESTABLISHMENT_TYPE",
+                    "MEDIA",
+                    f"Registro {self.cod_ipress_normalized} sin CLASIFICACION o TIPO_ESTABLECIMIENTO.",
+                )
+            )
+
+        activity_date, date_err = _parse_renipress_date(self.INICIO_ACTIVIDAD)
+        if date_err:
+            warnings.append(
+                (
+                    "INVALID_ACTIVITY_START_DATE",
+                    "MEDIA",
+                    f"INICIO_ACTIVIDAD no interpretable ({self.INICIO_ACTIVIDAD!r}); conservado valor crudo sin inventar fecha.",
+                )
+            )
+
+        geo = self.evaluate_coordinates()
+        warnings.extend(geo["issues"])
+
+        category_clean = _collapse_spaces(self.CATEGORIA)
+        category_normalized = (
+            "SIN_CATEGORIA" if category_clean in {"", "0"} else category_clean.upper()
+        )
+        phone_normalized = "" if self.phone_is_placeholder else _collapse_spaces(self.TELEFONO)
+
+        normalized = {
+            "source_code": source_code,
+            "resource_version": resource_version,
+            "cod_ipress_raw": self.COD_IPRESS,
+            "cod_ipress": self.cod_ipress_normalized,
+            "name_raw": self.NOMBRE,
+            "name_normalized": _collapse_spaces(self.NOMBRE),
+            "institution_raw": self.INSTITUCION,
+            "institution_normalized": _collapse_spaces(self.INSTITUCION).upper(),
+            "sector_type": sector_type,
+            "classification_raw": self.CLASIFICACION,
+            "classification_normalized": _collapse_spaces(self.CLASIFICACION),
+            "facility_type_raw": self.TIPO_ESTABLECIMIENTO,
+            "facility_type_normalized": _collapse_spaces(self.TIPO_ESTABLECIMIENTO),
+            "category_raw": self.CATEGORIA,
+            "category_normalized": category_normalized,
+            "ubigeo_raw": self.UBIGEO,
+            "ubigeo": self.ubigeo_normalized,
+            "department_raw": self.DEPARTAMENTO,
+            "department_normalized": _collapse_spaces(self.DEPARTAMENTO).upper(),
+            "province_raw": self.PROVINCIA,
+            "province_normalized": _collapse_spaces(self.PROVINCIA).upper(),
+            "district_raw": self.DISTRITO,
+            "district_normalized": _collapse_spaces(self.DISTRITO).upper(),
+            "address_raw": self.DIRECCION,
+            "address_normalized": _collapse_spaces(self.DIRECCION),
+            "co_disa_raw": self.CO_DISA,
+            "co_disa_normalized": _strip_float_suffix(self.CO_DISA),
+            "cod_red_raw": self.COD_RED,
+            "cod_red_normalized": _strip_float_suffix(self.COD_RED),
+            "cod_microrred_raw": self.COD_MICRORRED,
+            "cod_microrred_normalized": _strip_float_suffix(self.COD_MICRORRED),
+            "disa_raw": self.DISA,
+            "disa_normalized": _collapse_spaces(self.DISA),
+            "red_raw": self.RED,
+            "red_normalized": _collapse_spaces(self.RED),
+            "microred_raw": self.MICRORED,
+            "microred_normalized": _collapse_spaces(self.MICRORED),
+            "cod_ue_raw": self.COD_UE,
+            "cod_ue_normalized": _strip_float_suffix(self.COD_UE),
+            "unidad_ejecutora_raw": self.UNIDAD_EJECUTORA,
+            "unidad_ejecutora_normalized": _collapse_spaces(self.UNIDAD_EJECUTORA),
+            "phone_raw": self.TELEFONO,
+            "phone_normalized": phone_normalized,
+            "phone_is_placeholder": self.phone_is_placeholder,
+            "schedule_raw": self.HORARIO,
+            "schedule_normalized": _collapse_spaces(self.HORARIO),
+            "activity_start_date_raw": self.INICIO_ACTIVIDAD,
+            "activity_start_date": activity_date.isoformat() if activity_date else None,
+            "operational_status_raw": self.ESTADO,
+            "operational_status": self.operational_status_normalized,
+            "editorial_status": "CAPTURADO_STAGING",
+            "is_publicly_visible": False,
+            "coordinates": {
+                "raw_norte_lat": geo["raw_norte_lat"],
+                "raw_este_lon": geo["raw_este_lon"],
+                "parsed_lat": geo["parsed_lat"],
+                "parsed_lon": geo["parsed_lon"],
+                "confidence_state": geo["confidence_state"],
+                "precision_level": geo["precision_level"],
+                "is_mappable": geo["is_mappable"],
+                "geo_verified": geo["geo_verified"],
+                "ign_polygon_validated": geo["ign_polygon_validated"],
+            },
+        }
+        return normalized, warnings

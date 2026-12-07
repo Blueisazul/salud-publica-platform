@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:dcat="http://www.w3.org/ns/dcat#"
+         xmlns:dct="http://purl.org/dc/terms/"
+         xmlns:foaf="http://xmlns.com/foaf/0.1/">
+  <dcat:Dataset rdf:about="https://www.datosabiertos.gob.pe/dataset/registro-nacional-de-entidades-prestadoras-de-servicios-de-salud-renipress">
+    <dct:title>Registro Nacional de Entidades Prestadoras de Servicios de Salud - RENIPRESS</dct:title>
+    <dct:identifier>1e0be7ce-922c-4a84-a434-619d7d9987f9</dct:identifier>
+    <dct:issued>2025-11-13T17:22:48-05:00</dct:issued>
+    <dct:modified>2026-11-30T10:22:31-05:00</dct:modified>
+    <dct:accrualPeriodicity>R/P1M</dct:accrualPeriodicity>
+    <dct:publisher>Superintendencia Nacional de Salud - SUSALUD</dct:publisher>
+  </dcat:Dataset>
+  <dcat:Distribution rdf:about="https://www.datosabiertos.gob.pe/dataset/registro-nacional-de-entidades-prestadoras-de-servicios-de-salud-renipress/resource/9df4b2de">
+    <dct:title>RENIPRESS - Octubre 2026</dct:title>
+    <dct:issued>2026-10-30T10:09:30-05:00</dct:issued>
+    <dct:modified>2026-10-30T10:12:49-05:00</dct:modified>
+    <dcat:downloadURL rdf:resource="https://www.datosabiertos.gob.pe/sites/default/files/RENIPRESS_30-10-2026.csv"/>
+    <dcat:mediaType>text/csv</dcat:mediaType>
+    <dct:format>csv</dct:format>
+    <dcat:byteSize>1024</dcat:byteSize>
+  </dcat:Distribution>
+  <dcat:Distribution rdf:about="https://www.datosabiertos.gob.pe/dataset/registro-nacional-de-entidades-prestadoras-de-servicios-de-salud-renipress/resource/cb96af10">
+    <dct:title>RENIPRESS - Noviembre 2026</dct:title>
+    <dct:issued>2026-11-30T10:20:37-05:00</dct:issued>
+    <dct:modified>2026-11-30T10:21:02-05:00</dct:modified>
+    <dcat:downloadURL rdf:resource="https://www.datosabiertos.gob.pe/sites/default/files/RENIPRESS_30-11-2026.csv"/>
+    <dcat:mediaType>text/csv</dcat:mediaType>
+    <dct:format>csv</dct:format>
+    <dcat:byteSize>2048</dcat:byteSize>
+  </dcat:Distribution>
+  <dcat:Distribution rdf:about="https://www.datosabiertos.gob.pe/dataset/registro-nacional-de-entidades-prestadoras-de-servicios-de-salud-renipress/resource/487a3b49">
+    <dct:title>Diccionario de Datos</dct:title>
+    <dct:issued>2025-11-14T11:33:21-05:00</dct:issued>
+    <dct:modified>2025-11-14T11:43:16-05:00</dct:modified>
+    <dcat:downloadURL rdf:resource="https://www.datosabiertos.gob.pe/sites/default/files/Diccionario%20de%20datos%20RENIPRESS.pdf"/>
+    <dcat:mediaType>application/pdf</dcat:mediaType>
+    <dct:format>pdf</dct:format>
+    <dcat:byteSize>70115</dcat:byteSize>
+  </dcat:Distribution>
+</rdf:RDF>

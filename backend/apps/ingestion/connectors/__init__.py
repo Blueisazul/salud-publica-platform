@@ -10,14 +10,32 @@ from .base import (
     ValidationResult,
     compute_sha256,
 )
-from .http_client import HttpFetchResult, PoliteHttpClient, RobotsDisallowedError
+from .http_client import (
+    DisallowedDomainError,
+    HttpFetchResult,
+    IncompleteDownloadError,
+    PoliteHttpClient,
+    RobotsDisallowedError,
+)
+from .renipress import (
+    LicenseVerificationError,
+    MetadataVerificationError,
+    RenipressPndaConnector,
+    parse_renipress_dcat_xml,
+    verify_pnda_odc_by_license_html,
+)
 from .synthetic import SyntheticFixtureConnector
 
 __all__ = [
     "CollectedArtifact",
     "ConnectorIssue",
+    "DisallowedDomainError",
     "HttpFetchResult",
+    "IncompleteDownloadError",
+    "LicenseVerificationError",
+    "MetadataVerificationError",
     "PoliteHttpClient",
+    "RenipressPndaConnector",
     "ResourceMetadata",
     "RobotsDisallowedError",
     "RunReport",
@@ -26,4 +44,6 @@ __all__ = [
     "SyntheticFixtureConnector",
     "ValidationResult",
     "compute_sha256",
+    "parse_renipress_dcat_xml",
+    "verify_pnda_odc_by_license_html",
 ]

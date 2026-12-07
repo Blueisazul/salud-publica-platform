@@ -45,4 +45,5 @@ markers = [
     "idempotency: Pruebas de idempotencia y deteccion de cambios SHA-256",
     "audit: Pruebas de trazabilidad y proteccion append-only de AuditEvent",
     "postgis: Pruebas reales de integracion PostgreSQL + PostGIS + FTS/unaccent/pg_trgm (omitidas si no hay instancia real)",
+    "live_source: Pruebas explicitas de adquisicion real contra fuente oficial (solo bajo SANVIA_RUN_LIVE_RENIPRESS=1, nunca en CI automatico)",
 ]

@@ -41,6 +41,10 @@ class CollectedArtifact:
     not_modified: bool = False
     http_status: int | None = None
     content_type: str = ""
+    original_url: str = ""
+    final_url: str = ""
+    size_bytes: int = 0
+    artifact_path: str = ""
 
 
 @dataclass(frozen=True)
@@ -99,9 +103,10 @@ class RunReport:
     validation_status: str
     approval_status: str = "PENDING"  # Invariante: ningun conector aprueba ni publica
     fatal_error: str | None = None
+    details: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "source_code": self.source_code,
             "resource_identifier": self.resource_identifier,
             "canonical_url": self.canonical_url,
@@ -119,6 +124,9 @@ class RunReport:
             "approval_status": self.approval_status,
             "fatal_error": self.fatal_error,
         }
+        if self.details:
+            payload["details"] = self.details
+        return payload
 
 
 class SourceConnector(ABC):

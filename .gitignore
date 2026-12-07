@@ -80,3 +80,6 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 staticfiles/
+
+# Artefactos crudos descargados e informes locales de staging (F3-03 — fuera del repositorio publico)
+backend/var/

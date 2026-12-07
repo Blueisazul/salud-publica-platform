@@ -299,3 +299,17 @@ Se inspeccionó una muestra de **17 URLs regionales y metropolitanas** (Lima Met
 Para evitar almacenar archivos masivos o copias externas sin autorización explícita de redistribución en Git, las copias completas de ~20 MB de RENIPRESS se analizaron en un directorio temporal externo (`scratch`) y **no** se incluyen en el repositorio. En [docs/research/source-samples/](./source-samples/README.md) se conserva el resumen reproducible propio, mientras el metadato XML oficial se enlaza directamente a su origen:
 - [Metadato oficial RDF/DCAT XML de RENIPRESS en PNDA](https://www.datosabiertos.gob.pe/dataset/registro-nacional-de-entidades-prestadoras-de-servicios-de-salud-renipress.xml) — Fuente oficial consultada el `2026-12-01` (`11.6 KB`; la copia local `renipress-dcat-metadata.xml` se conserva fuera del respaldo público en Git por estar excluida en `.gitignore` y pendiente de confirmación de licencia de redistribución, manteniendo la atribución `ODC-By` sobre el conjunto de datos RENIPRESS de SUSALUD).
 - [docs/research/source-samples/renipress-comparison-2026-10-vs-11.json](./source-samples/renipress-comparison-2026-10-vs-11.json) — Resumen estructurado del análisis comparativo real entre `RENIPRESS_30-10-2026.csv` y `RENIPRESS_30-11-2026.csv`.
+
+---
+
+## 9. Addendum operativo `F3-03` — Reverificación en vivo de `SRC-01` (`2026-12-07`)
+
+*(Este addendum preserva íntegro el informe histórico `F1-01` de las secciones 1–8 y registra la verificación en vivo previa a la primera adquisición controlada en staging.)*
+
+- **Disponibilidad y licencia confirmadas (`2026-12-07`):** Ficha activa PNDA (`1e0be7ce-922c-4a84-a434-619d7d9987f9`), metadato DCAT XML (`HTTP 200`, `11,638` bytes), `robots.txt` (`HTTP 200`, `User-agent: *`, `Crawl-delay: 10`, rutas de descarga permitidas) y declaración explícita **`Open Data Commons Attribution License` (`ODC-By`)** (`http://opendefinition.org/licenses/odc-by/`).
+- **Corte vigente adquirido en staging local aislado (`backend/var/`, excluido de Git):** `RENIPRESS_30-11-2026.csv` (`20,025,579` bytes, `ETag: "6b0d9411-13190eb"`, `Last-Modified: Mon, 30 Nov 2026 15:19:45 GMT`, `SHA-256: 0ebc091815f7926f8cc3439d5cd8375a7dd5733ccbe9a0cb74f916288eb9d8be`).
+- **Hallazgos adicionales verificados en el CSV real:**
+  - `20` filas oficiales presentan `NOMBRE` vacío (`""`) y quedan registradas como `SCHEMA_VALIDATION_ERROR` en staging sin invención de valores.
+  - La IPRESS activa `00028363` presenta `CLASIFICACION` de `257` caracteres (referencia para ajuste en F4).
+  - El WAF de PNDA (`CloudWAF`) responde `HTTP 418` a `User-Agent` con `(+https://...)` o `Python-urllib`; el token honesto `SANVIA/0.1` opera limpiamente con `HTTP 200` y `HTTP 304 Not Modified`.
+- **Documentación del conector y trazabilidad:** [docs/architecture/connector-src01-renipress.md](../architecture/connector-src01-renipress.md).
