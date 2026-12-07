@@ -1,6 +1,6 @@
 # Roadmap de SANVIA
 
-> **Estado del documento:** Actualizado el `2026-12-06` tras la **formalización de decisiones de F2 y transición F2 → F3**: F0 y F1 cerradas y respaldadas (`280b276` + `f503276`), **`ADR-01`–`ADR-11` aprobados** (`Apache-2.0`, Paquete 1, color principal `#4DC6E2`, Opción 1 para `SUSTITUIDO`; `DEC-06` pospuesta), **F2 cerrada formalmente** y **F3 iniciada/autorizada** *(todavía sin código funcional, dependencias instaladas ni despliegue; IGN diferido y controles manuales de GitHub pendientes)*.
+> **Estado del documento:** Actualizado el `2026-12-07` tras la **auditoría independiente del primer bloque técnico de F3**: F0, F1 y F2 completadas y respaldadas (`280b276`, `f503276`, `6df20a7`); **F3 en estado `PARCIAL`** (auditoría de código y validación local `SQLite` verificadas; validación real PostgreSQL/PostGIS y búsqueda `FTS`/`unaccent`/`pg_trgm` **`PENDIENTE`**; respaldo Git preparado sin `commit`/`push`).
 > **Convención:** No se incluyen porcentajes de avance ni fechas estimadas de finalización; el avance se gobierna por criterios de aceptación verificados y autorización expresa entre fases.
 
 ## Resumen de fases
@@ -10,7 +10,7 @@
 | **F0** | Auditoría e inicialización | Ninguna | **Completada y respaldada** (`BLOCK-00` verificado y publicado en `origin/main`, commit `280b276`) |
 | **F1** | Investigación de fuentes, OSS y viabilidad | Cierre verificado de F0 | **`Cerrada formalmente y respaldada`** (`2026-12-04`; veredicto histórico preservado: `VIABLE CON CONDICIONES` / `F1 SUPERADA CON CONDICIONES`; `6/6` entregables en `280b276` y cierre formal en `f503276`, excluyendo `renipress-dcat-metadata.xml`) |
 | **F2** | Arquitectura y diseño funcional | Cierre formal de F1 + autorización expresa | **`Cerrada formalmente (`2026-12-06`)`** (`ADR-01`–`ADR-11` **`Aprobado`** bajo Paquete 1, `#4DC6E2` y Opción 1 `SUSTITUIDO`; `DEC-06` pospuesta; IGN diferido; GitHub manual pendiente) |
-| **F3** | Adquisición y procesamiento de información | F2 cerrada formalmente + ADRs aprobados | **`Iniciada / Autorizada (`2026-12-06`)`** *(núcleo arquitectónico aprobado; sin código, dependencias ni despliegue todavía)* |
+| **F3** | Adquisición y procesamiento de información | F2 cerrada formalmente + ADRs aprobados | **`PARCIAL` (`2026-12-07`)** *(auditoría código y pruebas locales `SQLite` verificadas; validación real PostgreSQL/PostGIS y `FTS`/`unaccent`/`pg_trgm` **`PENDIENTE`**; conectores reales **`PENDIENTE`**; autorización `commit`/`push` **`PENDIENTE`**)* |
 | **F4** | Directorio sanitario y georreferenciación | F2, F3 | **No iniciada** |
 | **F5** | Biblioteca documental y gestión normativa | F2, F3 | **No iniciada** |
 | **F6** | Orientación ciudadana | F2, F4, F5 | **No iniciada** |
@@ -97,7 +97,13 @@
 - **Entregables:** Módulos de ingesta y procesamiento documental/OCR, pruebas automatizadas sobre muestras representativas, registro de linaje de fuentes y documentación operativa.
 - **Criterios de aceptación:** Trazabilidad verificable desde cada registro procesado hasta su documento/fuente original; errores de ingesta y baja confianza OCR detectados y aislados sin sobrescribir datos validados; cobertura de pruebas definida en F2 superada.
 - **Riesgos conocidos:** Errores silenciosos de OCR en tablas o escaneos degradados; caídas o cambios de estructura en fuentes externas; consumo elevado de recursos en procesamiento por lotes.
-- **Estado actual:** **`Iniciada / Autorizada (`2026-12-06`)`** — Comienza con el núcleo arquitectónico aprobado (`ADR-01`–`ADR-11`), pero **todavía sin código implementado, sin dependencias instaladas ni servicios desplegados**. Todas las tareas futuras deberán respetar estrictamente los ADR aprobados; las tareas dependientes de `DISTRITOS_LIMITES.zip` (IGN) siguen **bloqueadas/diferidas**, los controles manuales de GitHub siguen **pendientes**, y el inicio de F3 **no** autoriza desplegar servicios, asumir costes ni descargar datos no autorizados.
+- **Estado actual:** **`PARCIAL` (`2026-12-07`)** — Desglose verificado en [backend/README.md](./backend/README.md):
+  - **Auditoría de código F3:** **`COMPLETADA Y VERIFICADA`** (`73` archivos auditados; corregidas validaciones de fuentes no verificadas, duplicados en lote, `AuditEvent` ORM, `AdministrativeArea`, `DocumentVersion`, `GeographicLocation` y DDL `FTS`/`AuditEvent`).
+  - **Validación local no espacial (`SQLite`):** **`COMPLETADA Y VERIFICADA`** (`23` pruebas `pytest` aprobadas).
+  - **Validación real PostgreSQL/PostGIS:** **`PENDIENTE`** *(PostgreSQL `18.4` presente en host Windows sin extensión `postgis.control` ni BD aislada autorizada; no simulada en SQLite)*.
+  - **Validación de búsqueda (`FTS`, `unaccent`, `pg_trgm`):** **`PENDIENTE`** *(DDL y pruebas listas en `postgis_extensions.sql` y `test_postgis_integration.py`, sin ejecución contra BD real)*.
+  - **Preparación de respaldo Git:** **`COMPLETADA Y VERIFICADA`** *(staging selectivo verificado; **autorización de `commit`/`push` `PENDIENTE`**)*.
+  - **Conectores reales RENIPRESS (`SRC-01`) y Gob.pe (`SRC-04`):** **`PENDIENTE`** *(no iniciados hasta validar PostgreSQL/PostGIS; IGN diferido, controles manuales de GitHub pendientes y cero despliegues)*.
 
 ---
 

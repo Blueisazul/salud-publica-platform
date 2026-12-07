@@ -2,8 +2,8 @@
 
 **SANVIA** es una plataforma independiente de orientación y acceso informativo a servicios públicos de salud del Perú. Busca transformar información oficial dispersa (establecimientos sanitarios, normativa y rutas de orientación) en información comprensible, verificable y trazable para la ciudadanía.
 
-> **Estado actual:** Fases `F0` (`280b276`), `F1` (`VIABLE CON CONDICIONES`, `280b276`/`f503276`) y **`F2 — Arquitectura y diseño funcional` (`Cerrada formalmente el 2026-12-06`)** completadas: **`ADR-01`–`ADR-11` aprobados** (`Apache-2.0`, Paquete 1, color principal **`#4DC6E2`**, Opción 1 para `SUSTITUIDO`; `DEC-06` pospuesta; IGN diferido; controles manuales de GitHub pendientes). Fase **`F3 — Adquisición y procesamiento`** **iniciada / autorizada el `2026-12-06`**.
-> **Aviso importante:** Este repositorio contiene únicamente **auditoría, investigación, gobernanza y arquitectura formalmente aprobada**. **Todavía no existe producto funcional, código ejecutable, dependencias instaladas, base de datos desplegada ni servicios operativos.**
+> **Estado actual:** Fases `F0` (`280b276`), `F1` (`VIABLE CON CONDICIONES`, `280b276`/`f503276`) y `F2` (`Cerrada formalmente`, `6df20a7`, `ADR-01`–`ADR-11` aprobados) completadas. Fase **`F3 — Adquisición y procesamiento`** en estado **`PARCIAL`** (`2026-12-07`): primer bloque técnico local implementado y auditado en [backend/](./backend/README.md) (`Django 6.1.4 + DRF 3.18.3`, `17` entidades, `SourceConnector` y pipeline offline con fixtures sintéticos).
+> **Aviso importante:** **Todavía no existe producto público, frontend, conectores de fuentes reales, validación real contra PostgreSQL/PostGIS ni servicios desplegados.** Los cambios técnicos de F3 se encuentran preparados en local pendientes de autorización expresa del propietario para `commit`/`push`.
 
 ## Límites del proyecto
 
@@ -26,7 +26,8 @@ El propietario confirmó el siguiente alcance inicial para el diseño de F2 *(si
 ### Gobernanza y línea base (F0)
 - [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md) — Identidad, visión, límites, estado de viabilidad y condiciones para F2.
 - [ROADMAP.md](./ROADMAP.md) — Fases `F0`–`F9`, estados verificados, entregables y criterios de aceptación.
-- [ARCHITECTURE.md](./ARCHITECTURE.md) — Arquitectura aprobada del MVP con 5 diagramas Mermaid (sin código implementado ni servicios desplegados todavía).
+- [ARCHITECTURE.md](./ARCHITECTURE.md) — Arquitectura aprobada del MVP con 5 diagramas Mermaid y estado real de avance en F3 (sin producto público ni servicios desplegados).
+- [backend/README.md](./backend/README.md) — Documentación técnica del primer bloque F3 (esqueleto `Django + DRF`, `17` entidades, contrato `SourceConnector`, pruebas locales e instrucciones PostgreSQL/PostGIS).
 - [docs/decisions/decision-register.md](./docs/decisions/decision-register.md) — Registro de decisiones `DEC-01`–`DEC-14` (`13` aprobadas en `ADR-01`–`ADR-11`; `DEC-06` pospuesta).
 - [docs/decisions/owner-decision-brief.md](./docs/decisions/owner-decision-brief.md) | [docs/audits/F2-DECISION-REVIEW.md](./docs/audits/F2-DECISION-REVIEW.md) — Paquete de resolución y auditoría técnica de decisiones F2 (`F2-DECISION-GATE`).
 - ADRs aprobados (`Estado: Aprobado`): [ADR-01](./docs/decisions/ADR-01-software-license.md) (`DEC-11`) | [ADR-02](./docs/decisions/ADR-02-backend-framework.md) (`DEC-01`) | [ADR-03](./docs/decisions/ADR-03-database-engine.md) (`DEC-03`) | [ADR-04](./docs/decisions/ADR-04-geospatial-and-territorial-limits.md) (`DEC-07`) | [ADR-05](./docs/decisions/ADR-05-search-strategy.md) (`DEC-09`) | [ADR-06](./docs/decisions/ADR-06-data-model-and-traceability.md) (`DEC-10`) | [ADR-07](./docs/decisions/ADR-07-frontend-architecture.md) (`DEC-02`, Paquete 1 + `#4DC6E2`) | [ADR-08](./docs/decisions/ADR-08-deployment-and-zero-budget-hosting.md) (`DEC-04`, Paquete 1) | [ADR-09](./docs/decisions/ADR-09-data-acquisition-and-update-strategy.md) (`DEC-05`/`DEC-14`) | [ADR-10](./docs/decisions/ADR-10-cartography-and-map-rendering.md) (`DEC-08`) | [ADR-11](./docs/decisions/ADR-11-publication-retention-and-traceability.md) (`DEC-12`/`DEC-13`, Opción 1 `SUSTITUIDO`).

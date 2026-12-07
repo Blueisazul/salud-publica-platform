@@ -1,7 +1,7 @@
 # Contexto del Proyecto — SANVIA
 
-> **Estado del documento:** Actualizado el `2026-12-06` tras la **formalización de decisiones de F2 y transición F2 → F3** (`ADR-01`–`ADR-11` **`Aprobado`** bajo Paquete 1, color principal `#4DC6E2` y Opción 1 para `SUSTITUIDO`; **F2 cerrada formalmente** y **F3 iniciada/autorizada** todavía sin código, dependencias instaladas ni servicios desplegados).
-> **Última actualización:** 2026-12-06.
+> **Estado del documento:** Actualizado el `2026-12-07` tras la **auditoría independiente del primer bloque técnico de F3** (**F3 continúa en estado `PARCIAL`**: auditoría de código y validación local `SQLite` completadas; validación real PostgreSQL/PostGIS y búsqueda `FTS`/`unaccent`/`pg_trgm` **`PENDIENTE`**; respaldo Git preparado en local sin `commit`/`push`).
+> **Última actualización:** 2026-12-07.
 
 ## 1. Identidad y estado de continuidad
 
@@ -12,9 +12,15 @@
   - **F0 (Auditoría e inicialización):** Completada y respaldada en `origin/main` (commit `280b276`).
   - **F1 (Investigación y viabilidad):** **`Cerrada formalmente y respaldada (`2026-12-04`, respaldo completo en `f503276`)`** — `6/6` entregables de investigación (`INV-01` a `INV-05` + `F1-06`) aceptados y respaldados en `origin/main` (línea base `280b276` y acta de cierre formal en `f503276`, excluyendo `docs/research/source-samples/renipress-dcat-metadata.xml` del respaldo público); veredicto histórico preservado: **`VIABLE CON CONDICIONES`**.
   - **F2 (Arquitectura y diseño funcional):** **`Cerrada formalmente (`2026-12-06`)`** — Línea base documental reconciliada respaldada en `origin/main` (`f503276`) y decisiones formalizadas por aprobación expresa del propietario: **`11/11` ADRs del MVP aprobados** ([ADR-01](./docs/decisions/ADR-01-software-license.md)–[ADR-11](./docs/decisions/ADR-11-publication-retention-and-traceability.md)), bajo **Paquete 1** (`Django + DRF`, `PostgreSQL + PostGIS`, `17` entidades, `HTTPX/BS4/Pydantic/pandas/pytest`, `Vue 3 + TS + Vite + Tailwind CSS v4`, `MapLibre GL JS + PMTiles` `<25 MiB` + Lista, `Cloudflare Pages/Workers + Render Free Web + Neon Free PostGIS + GitHub Actions`), **color principal `#4DC6E2`** y **Opción 1** para `SUSTITUIDO`; `DEC-06` (OCR masivo) y orientación rabia/mordeduras siguen **pospuestas**.
-  - **F3 (Adquisición y procesamiento):** **`Iniciada / Autorizada (`2026-12-06`)`** — Habilitada con el núcleo arquitectónico aprobado, respetando estrictamente `ADR-01`–`ADR-11`. **Condiciones vigentes:** tareas dependientes de IGN (`DISTRITOS_LIMITES.zip`) siguen **diferidas/bloqueadas**, configuración manual de GitHub sigue **pendiente**, y el inicio de F3 **no** autoriza todavía desplegar servicios, asumir costes ni descargar datos no autorizados.
+  - **F3 (Adquisición y procesamiento):** **`PARCIAL` (`2026-12-07`)** —
+    - *Auditoría de código F3:* **`COMPLETADA Y VERIFICADA`** (`73` archivos auditados + hallazgos corregidos).
+    - *Validación local no espacial (`SQLite`):* **`COMPLETADA Y VERIFICADA`** (`23` pruebas `pytest` aprobadas).
+    - *Validación real PostgreSQL/PostGIS:* **`PENDIENTE`** (se detectó PostgreSQL `18.4` local sin extensión `postgis.control` ni BD aislada autorizada).
+    - *Validación real de búsqueda (`FTS`, `unaccent`, `pg_trgm`):* **`PENDIENTE`** (DDL y pruebas listas; no ejecutadas contra BD real).
+    - *Preparación de respaldo Git:* **`COMPLETADA Y VERIFICADA`** (staging selectivo revisable; **autorización de `commit`/`push` `PENDIENTE`**).
+    - *Conectores reales RENIPRESS (`SRC-01`) / Gob.pe (`SRC-04`):* **`PENDIENTE`** (bloqueados hasta validar base PostgreSQL/PostGIS).
   - **F4–F9:** No iniciadas.
-- **Estado técnico real:** **Stack arquitectónico aprobado (`ADR-01`–`ADR-11`)**, pero **todavía sin código fuente implementado, sin dependencias instaladas, sin base de datos desplegada ni servicios operativos**.
+- **Estado técnico real:** Esqueleto backend `Django + DRF`, `17` entidades, `SourceConnector` y pipeline offline de staging auditados y verificados localmente en Windows (`Python 3.13.3` + `.venv` + `SQLite 3.49.1` no espacial); **PostgreSQL/PostGIS y FTS/unaccent/pg_trgm siguen pendientes de validación real**; sin frontend, sin servicios desplegados y sin descargas reales.
 - **Licencia (`DEC-11`):** **`Apache License 2.0 (Apache-2.0)`** — **aprobada por decisión expresa del propietario el `2026-12-04`** en [docs/decisions/ADR-01-software-license.md](./docs/decisions/ADR-01-software-license.md) y formalizada con el texto oficial íntegro en [LICENSE](./LICENSE). Aplica exclusivamente al código fuente de SANVIA (separada de datos `ODC-By`/`ODbL`, normativa bajo `D.L. N.° 822` y servicios externos).
 
 ## 2. Visión y propósito

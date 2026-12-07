@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sanvia-backend"
+version = "0.1.0"
+description = "SANVIA — Backend modular y pipeline de adquisicion trazable (Fase F3)"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.12"
+dependencies = [
+    "Django==6.1.4",
+    "djangorestframework==3.18.3",
+    "httpx==0.29.0",
+    "beautifulsoup4==4.15.0",
+    "pydantic==2.14.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "pytest-django==4.14.0",
+]
+postgres = [
+    "psycopg[binary]==3.3.9",
+]
+tabular = [
+    "pandas==3.1.2",
+]
+
+[tool.setuptools]
+packages = []
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+pythonpath = ["backend"]
+testpaths = ["backend/tests"]
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers"
+markers = [
+    "unit: Pruebas unitarias de logica no espacial sin BD",
+    "models: Pruebas de modelos y persistencia no espacial (SQLite local)",
+    "connectors: Pruebas de conectores con HTTP simulado (sin red real)",
+    "idempotency: Pruebas de idempotencia y deteccion de cambios SHA-256",
+    "audit: Pruebas de trazabilidad y proteccion append-only de AuditEvent",
+    "postgis: Pruebas reales de integracion PostgreSQL + PostGIS + FTS/unaccent/pg_trgm (omitidas si no hay instancia real)",
+]

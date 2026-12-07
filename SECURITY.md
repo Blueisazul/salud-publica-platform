@@ -10,9 +10,9 @@ Estado real verificado de fases en el workspace local:
 - **F0 (Auditoría e inicialización):** completada y respaldada en `origin/main` (`280b276`).
 - **F1 (Investigación y viabilidad):** cerrada formalmente y respaldada en `origin/main` (entregables en `280b276` y acta de cierre formal en `f503276`, excluyendo `docs/research/source-samples/renipress-dcat-metadata.xml`).
 - **F2 (Arquitectura y diseño funcional):** **cerrada formalmente el `2026-12-06`** (`ADR-01`–`ADR-11` y diseño de seguridad/privacidad aprobados por el propietario; `Apache-2.0` detectada por GitHub; IGN diferido).
-- **F3 (Adquisición y procesamiento):** **iniciada / autorizada el `2026-12-06`** *(núcleo arquitectónico aprobado; todavía sin código ejecutable, dependencias instaladas ni servicios desplegados; controles manuales de GitHub aún **pendientes** del propietario)*.
+- **F3 (Adquisición y procesamiento):** **`PARCIAL`** (`2026-12-07`, primer bloque técnico local implementado y auditado en [backend/](./backend/README.md) con fixtures sintéticos y entorno `.venv` local; **sin producto público, sin descargas reales, sin validación real PostgreSQL/PostGIS ni servicios desplegados**; controles manuales de GitHub aún **pendientes** del propietario).
 
-SANVIA todavía no cuenta con código ejecutable, servicios desplegados ni dependencias instaladas. Esta política mantiene los controles preventivos mínimos vigentes durante F2 y previos a cualquier implementación en F3+.
+Esta política mantiene los controles preventivos obligatorios durante el desarrollo local de F3 y previos a cualquier publicación en F9.
 
 ## 2. Reglas obligatorias de seguridad en el repositorio
 

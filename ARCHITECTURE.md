@@ -1,6 +1,6 @@
 # Arquitectura del MVP — SANVIA (Diseño Aprobado F2)
 
-> **Estado arquitectónico actual:** **DISEÑO F2 FORMALMENTE APROBADO (`2026-12-06`, F2 CERRADA; F3 INICIADA/AUTORIZADA) — SIN CÓDIGO FUNCIONAL, SIN DEPENDENCIAS INSTALADAS, SIN BASE DE DATOS DESPLEGADA NI SERVICIOS OPERATIVOS TODAVÍA.**
+> **Estado arquitectónico actual:** **DISEÑO F2 FORMALMENTE APROBADO (`2026-12-06`, F2 CERRADA) Y PRIMER BLOQUE TÉCNICO LOCAL DE F3 AUDITADO (`2026-12-07`, F3 `PARCIAL`) — SIN PRODUCTO PÚBLICO, SIN FRONTEND, SIN VALIDACIÓN REAL POSTGRESQL/POSTGIS NI SERVICIOS DESPLEGADOS.**
 > - **Licencia aprobada (`DEC-11`):** **`Apache-2.0`** ([ADR-01](./docs/decisions/ADR-01-software-license.md), [LICENSE](./LICENSE)).
 > - **ADRs técnicos en estado `Aprobado` (`10`, `2026-12-06`):** [ADR-02](./docs/decisions/ADR-02-backend-framework.md) (`DEC-01`), [ADR-03](./docs/decisions/ADR-03-database-engine.md) (`DEC-03`), [ADR-04](./docs/decisions/ADR-04-geospatial-and-territorial-limits.md) (`DEC-07`, IGN diferido), [ADR-05](./docs/decisions/ADR-05-search-strategy.md) (`DEC-09`), [ADR-06](./docs/decisions/ADR-06-data-model-and-traceability.md) (`DEC-10`), [ADR-07](./docs/decisions/ADR-07-frontend-architecture.md) (`DEC-02`, Paquete 1 + `#4DC6E2`), [ADR-08](./docs/decisions/ADR-08-deployment-and-zero-budget-hosting.md) (`DEC-04`, Paquete 1 / `Topología A`), [ADR-09](./docs/decisions/ADR-09-data-acquisition-and-update-strategy.md) (`DEC-05`/`DEC-14`), [ADR-10](./docs/decisions/ADR-10-cartography-and-map-rendering.md) (`DEC-08`, `MapLibre GL JS + PMTiles` `<25 MiB` + Lista) y [ADR-11](./docs/decisions/ADR-11-publication-retention-and-traceability.md) (`DEC-12`/`DEC-13`, Opción 1 `SUSTITUIDO`).
 > - **Documentación detallada de diseño F2 (`Aprobado`):** [Informe Integral de Diseño F2](./docs/architecture/f2-design-report.md) | [Modelo de Datos](./docs/architecture/data-model.md) | [Modelo de Seguridad y Privacidad](./docs/architecture/security-privacy-model.md) | [UX/UI y Contratos API](./docs/architecture/ux-ui-and-api-contracts.md) | [Evaluación de Despliegue US\$0](./docs/architecture/deployment-and-hosting-evaluation.md) | [Política de Publicación y Conservación](./docs/architecture/publication-and-retention-policy.md) | [Sistema de Diseño SANVIA (`#4DC6E2`)](./docs/design-system/sanvia-design-system.md) | [Paquete de Decisión](./docs/decisions/owner-decision-brief.md).
@@ -9,8 +9,8 @@
 
 ## 1. Estado real verificado y alcance confirmado del MVP
 
-Comprobado directamente en el repositorio local y remoto (`main` = `origin/main` @ `f503276`, verificado en `F2-DECISION-GATE` el `2026-12-06`):
-- **Código ejecutable e integraciones:** `0` archivos de código funcional, `0` manifiestos de dependencias, `0` migraciones y `0` servicios externos conectados.
+Comprobado en el repositorio local (`main` @ `6df20a7`, auditoría F3 del `2026-12-07`):
+- **Estado técnico real:** Implementado y auditado localmente en [backend/](./backend/README.md) el primer bloque de F3 (`Django 6.1.4 + DRF 3.18.3`, `17` entidades con migraciones `0001_initial`, `SourceConnector`, `PoliteHttpClient` y pipeline offline con fixtures sintéticos; `0` descargas reales, `0` frontend, `0` servicios desplegados y validación real PostgreSQL/PostGIS **`PENDIENTE`**).
 - **Alcance estricto del MVP (confirmado por el propietario):**
 
 | Componente | Decisión confirmada |
@@ -181,7 +181,7 @@ flowchart TB
 
 ---
 
-## 7. Stack arquitectónico aprobado (`2026-12-06`, sin dependencias instaladas todavía)
+## 7. Stack arquitectónico aprobado (`2026-12-06`; núcleo backend y pruebas instalados localmente en `.venv` durante F3)
 
 | Capa / Función | Decisión aprobada (`Aprobado`) | Alternativa evaluada / contingencia | Decisión (`decision-register.md`) |
 | :--- | :--- | :--- | :---: |

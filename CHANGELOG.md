@@ -1,8 +1,27 @@
 # Changelog — SANVIA
 
-Este archivo registra cronológicamente los hitos relevantes del proyecto siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). **Todos los hitos bajo `[Unreleased]` corresponden exclusivamente a auditoría, investigación y gobernanza documental; todavía no existe implementación funcional ni código ejecutable.**
+Este archivo registra cronológicamente los hitos relevantes del proyecto siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). **Los hitos de F0–F2 bajo `[Unreleased]` corresponden a auditoría, investigación, gobernanza y arquitectura aprobada; a partir de F3 (`2026-12-06`) se incorpora el primer bloque técnico local del backend `Django + DRF` y pipeline offline con fixtures sintéticos (`F3` en estado `PARCIAL`), todavía sin producto público, sin conectores de fuentes reales, sin validación real PostgreSQL/PostGIS y sin servicios desplegados.**
 
 ## [Unreleased]
+
+### Fase F3 — Auditoría independiente del bloque inicial, endurecimiento de staging/auditoría y preparación de validación PostgreSQL/PostGIS (`2026-12-07`, resultado global `PARCIAL`; sin commit ni push)
+- **Changed**
+  - [backend/apps/ingestion/pipeline.py](./backend/apps/ingestion/pipeline.py): añadido rechazo explícito de fuentes inactivas o con `license_type = NO_VERIFICADA` (`UnverifiedSourceError`) y manejo de identificadores externos duplicados en un mismo lote mediante `ValidationIssue` (`DUPLICATE_EXTERNAL_RECORD_ID`) sin abortar la transacción.
+  - [backend/apps/audit/models.py](./backend/apps/audit/models.py): reforzado `AppendOnlyAuditManager` bloqueando también `update_or_create()` y `bulk_create(..., update_conflicts=True)` en capa ORM.
+  - [backend/apps/establishments/models.py](./backend/apps/establishments/models.py) y [backend/apps/documents/models.py](./backend/apps/documents/models.py): añadidas validaciones de longitud `UBIGEO` por nivel (`DEP`/`PROV`/`DIST`), exigencia de coordenadas en `GeographicLocation` cuando `is_mappable = True` y guarda anti-autopublicación en `DocumentVersion`.
+  - [backend/apps/establishments/postgis_extensions.sql](./backend/apps/establishments/postgis_extensions.sql) y [backend/tests/integration_postgis/test_postgis_integration.py](./backend/tests/integration_postgis/test_postgis_integration.py): añadidos índices `PostgreSQL FTS` (`spanish` + `unaccent`), `pg_trgm` sobre `norm_number`, trigger PostgreSQL `trg_audit_event_append_only` + plantilla `REVOKE UPDATE, DELETE` y suite real de `3` pruebas `PostGIS`/`FTS`/`AuditEvent` (todas **`PENDIENTE` / omitidas** al comprobarse que el PostgreSQL `18.4` local carece de `postgis.control` y de base aislada autorizada).
+  - [CHANGELOG.md](./CHANGELOG.md), [README.md](./README.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [SECURITY.md](./SECURITY.md), [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md), [ROADMAP.md](./ROADMAP.md) y [backend/README.md](./backend/README.md): corregida la discrepancia documental que declaraba ausencia total de código pese a existir el primer bloque técnico local de F3 (`23` pruebas locales no espaciales aprobadas; `3` pruebas reales PostgreSQL/PostGIS omitidas; F3 continúa `PARCIAL`).
+
+### Fase F3 — Primer bloque técnico: esqueleto backend `Django + DRF`, `17` entidades y pipeline offline de staging (`2026-12-06`, local Windows; sin commit/push, sin descargas reales y sin despliegues)
+- **Added**
+  - [pyproject.toml](./pyproject.toml), [.env.example](./.env.example), [backend/requirements.lock](./backend/requirements.lock) y [backend/README.md](./backend/README.md): entorno reproducible Python `3.13` con dependencias OSS aprobadas (`Django 6.1.4`, `djangorestframework 3.18.3`, `httpx 0.29.0`, `beautifulsoup4 4.15.0`, `pydantic 2.14.4`, `pytest 9.2.0`, `pytest-django 4.14.0`).
+  - `backend/config/` y `backend/manage.py`: configuración modular por entorno (`base`, `local`, `test`, `production`) sin secretos en repositorio y endpoint técnico `GET /api/v1/health/` (sin publicación ciudadana).
+  - `backend/apps/{sources,ingestion,establishments,documents,validation,audit}/`: implementación de las `17` entidades aprobadas en `docs/architecture/data-model.md`, migraciones iniciales `0001_initial.py`, cuatro dimensiones de estado documental + Opción 1 `SUSTITUIDO`, `AuditEvent` append-only y [postgis_extensions.sql](./backend/apps/establishments/postgis_extensions.sql) (pendiente de validación contra PostgreSQL + PostGIS reales).
+  - `backend/apps/ingestion/connectors/` y `backend/apps/ingestion/pipeline.py`: contrato desacoplado `SourceConnector`, `PoliteHttpClient` (`User-Agent`, timeout, reintentos `429`/`5xx`/timeout máx. 3, concurrencia `1`/dominio, `robots.txt` + `>=5 s` `gob.pe`, `ETag`/`Last-Modified`/`304`, `SHA-256`), `SyntheticFixtureConnector` y `StagingIngestionPipeline`.
+  - `backend/tests/`: fixtures sintéticos y suite `pytest` separada (`unit`, `models`, `connectors`, `idempotency`, `audit`, `postgis`) — `21` pruebas aprobadas localmente y `1` prueba real `PostGIS` omitida por falta de instancia PostgreSQL local.
+- **Changed**
+  - [.gitignore](./.gitignore): añadidas reglas de exclusión para entorno Python/Django/pytest (`.venv/`, `__pycache__/`, `.pytest_cache/`, etc.) preservando la exclusión de `renipress-dcat-metadata.xml`.
+  - [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md) y [ROADMAP.md](./ROADMAP.md): actualizado estado de F3 a **`En curso — PARCIAL`** (sin marcar F3 completa).
 
 ### Transición F2 → F3 — Formalización de decisiones aprobadas (`ADR-02`–`ADR-11`), cierre de F2 e inicio autorizado de F3 (`2026-12-06`, gobernanza y documentación; sin código, dependencias ni despliegues)
 - **Changed**

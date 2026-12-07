@@ -63,3 +63,20 @@ $RECYCLE.BIN/
 
 # Muestras externas excluidas del respaldo público (redistribución pendiente de autorización)
 docs/research/source-samples/renipress-dcat-metadata.xml
+
+# Entorno Python / Django / pruebas locales (Fase F3 — ADR-02 / ADR-09)
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+staticfiles/
