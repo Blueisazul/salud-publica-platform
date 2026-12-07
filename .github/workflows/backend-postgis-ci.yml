@@ -1,0 +1,115 @@
+name: SANVIA Backend — Validacion PostgreSQL y PostGIS (F3)
+
+# Disparadores:
+# - workflow_dispatch: ejecucion manual bajo demanda.
+# - push (acotado estrictamente a rutas backend/CI en main): permite validar
+#   automaticamente cambios del backend y del propio workflow sin requerir tokens
+#   personales ni despliegue externo.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "backend/**"
+      - "pyproject.toml"
+      - ".github/workflows/backend-postgis-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sanvia-backend-postgis-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-backend-postgis:
+    name: Django + PostgreSQL 17 + PostGIS 3.5 + FTS/unaccent/pg_trgm
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        # Imagen oficial mantenida de PostGIS fijada por etiqueta exacta y digest (sin latest).
+        # PostgreSQL 17 + PostGIS 3.5 compatible con Django 6.1.4 (>= PG 15), psycopg 3.3.9 y Neon Free.
+        image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f
+        env:
+          # Credenciales sinteticas exclusivas de este contenedor efimero de pruebas CI.
+          POSTGRES_DB: sanvia_ci_test
+          POSTGRES_USER: sanvia_ci
+          POSTGRES_PASSWORD: sanvia_ci_ephemeral_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U sanvia_ci -d sanvia_ci_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      PYTHONUNBUFFERED: "1"
+      DJANGO_SECRET_KEY: "sanvia-ci-ephemeral-test-only-key"
+      DJANGO_DEBUG: "False"
+      DJANGO_ALLOWED_HOSTS: "127.0.0.1,localhost"
+      SANVIA_DB_ENGINE: "postgresql"
+      SANVIA_POSTGIS_DATABASE_URL: "postgresql://sanvia_ci:sanvia_ci_ephemeral_password@127.0.0.1:5432/sanvia_ci_test"
+      SANVIA_REQUIRE_POSTGIS: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install locked backend dependencies and PostgreSQL driver
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r backend/requirements.lock
+          python -m pip install "psycopg[binary]==3.3.9"
+
+      - name: Verify PostgreSQL service health
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["SANVIA_POSTGIS_DATABASE_URL"]) as conn:
+              with conn.cursor() as cur:
+                  cur.execute("SELECT version();")
+                  print(cur.fetchone()[0])
+          PY
+
+      - name: Run Django system check and migration consistency check
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.local
+        run: |
+          python backend/manage.py check
+          python backend/manage.py makemigrations --check --dry-run
+
+      - name: Apply Django migrations cleanly to ephemeral PostgreSQL database
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.local
+        run: |
+          python backend/manage.py migrate --no-input
+
+      - name: Apply PostGIS, FTS/unaccent/pg_trgm, and AuditEvent DB DDL
+        run: |
+          if command -v psql >/dev/null 2>&1; then
+            psql "$SANVIA_POSTGIS_DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/apps/establishments/postgis_extensions.sql
+          else
+            python - <<'PY'
+          import os, pathlib, psycopg
+          sql = pathlib.Path("backend/apps/establishments/postgis_extensions.sql").read_text(encoding="utf-8")
+          with psycopg.connect(os.environ["SANVIA_POSTGIS_DATABASE_URL"], autocommit=True) as conn:
+              conn.execute(sql)
+          PY
+          fi
+
+      - name: Run non-spatial unit, model, connector, idempotency, and audit suite
+        run: |
+          python -m pytest -m "not postgis" -v
+
+      - name: Run real PostgreSQL/PostGIS, FTS, and DB append-only integration suite
+        run: |
+          python -m pytest -m postgis -v
