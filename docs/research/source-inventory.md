@@ -312,4 +312,17 @@ Para evitar almacenar archivos masivos o copias externas sin autorización expl�
   - `20` filas oficiales presentan `NOMBRE` vacío (`""`) y quedan registradas como `SCHEMA_VALIDATION_ERROR` en staging sin invención de valores.
   - La IPRESS activa `00028363` presenta `CLASIFICACION` de `257` caracteres (referencia para ajuste en F4).
   - El WAF de PNDA (`CloudWAF`) responde `HTTP 418` a `User-Agent` con `(+https://...)` o `Python-urllib`; el token honesto `SANVIA/0.1` opera limpiamente con `HTTP 200` y `HTTP 304 Not Modified`.
-- **Documentación del conector y trazabilidad:** [docs/architecture/connector-src01-renipress.md](../architecture/connector-src01-renipress.md).
+- **Documentación del conector y trazabilidad:** [docs/architecture/connector-src01-renipress.md](../architecture/connector-src01-renipress.md) *(respaldado y validado en CI en commit `24cca7a7a66f55b4d20674bf78ea38951f96603d`, run [`47934767254`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47934767254))*.
+
+---
+
+## 10. Addendum operativo `F3-04` — Evaluación y verificación en vivo de `SRC-04` Gob.pe / MINSA (`2026-12-07`)
+
+*(Este addendum preserva íntegras las secciones históricas 1–9 y registra la verificación en vivo previa a la integración controlada de `SRC-04`.)*
+
+- **`https://www.gob.pe/robots.txt` (`HTTP 200`):** Prohíbe expresamente `Disallow: /admin/`, `Disallow: /*?sheet=` y `Disallow: /*&sheet=` para todos los `User-agent: *`. Dado que la paginación del portal emplea `?sheet=N`/`&sheet=N`, toda consulta automatizada de SANVIA queda restringida a **primera página con filtros de fecha/tipo y sin parámetro `sheet=`**, respetando un retardo mínimo `>= 5 s`.
+- **Recursos evaluados y decisión (`2026-12-07`):**
+  - `/institucion/minsa/normas-legales` (página 1): **ACEPTADO exclusivamente en modo `METADATA_AND_LINK`** (`Art. 9 inc. b y d D.L. N.° 822`, `redistribution_allowed=False`, `Evidence.raw_payload_json=None`, sin descarga ni redistribución de PDFs de `cdn.www.gob.pe` y sin inferir vigencia jurídica).
+  - `/institucion/minsa/informes-publicaciones` y `/institucion/minsa/colecciones`: **DESCARTADOS / DIFERIDOS** por mezclar actos normativos con publicaciones narrativas/guías editoriales potencialmente protegidas bajo `D.L. N.° 822`.
+  - Descarga masiva de PDFs (`cdn.www.gob.pe`) y paginación `?sheet=`: **DESCARTADOS** (ambigüedad de derechos de autor en PDFs / prohibición expresa en `robots.txt`).
+- **Documentación y trazabilidad del conector:** [docs/architecture/connector-src04-gobpe-minsa.md](../architecture/connector-src04-gobpe-minsa.md).

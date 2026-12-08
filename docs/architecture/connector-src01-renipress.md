@@ -1,8 +1,8 @@
 # Conector `SRC-01` — RENIPRESS / SUSALUD (PNDA) y Trazabilidad en Staging (`F3-03`)
 
-- **Identificador de bloque:** `F3-03`
+- **Identificador de bloque:** `F3-03` (validación y respaldo en `F3-03-VALIDACIÓN`)
 - **Fecha de verificación e implementación:** `2026-12-07`
-- **Estado del conector:** **`IMPLEMENTADA, PENDIENTE DE VALIDACIÓN` en CI** *(validado localmente en Windows con `28` pruebas offline + adquisición controlada real del corte `RENIPRESS_30-11-2026.csv` e idempotencia HTTP `304`/`SHA-256`; pendiente de `commit`/`push` autorizado para ejecución en CI PostgreSQL/PostGIS)*
+- **Estado del conector:** **`COMPLETADA Y VERIFICADA` (`RESPALDADO Y VALIDADO EN CI`)** *(implementado y verificado localmente en `F3-03` con adquisición controlada real de `RENIPRESS_30-11-2026.csv` e idempotencia `HTTP 304`/`SHA-256`; posteriormente respaldado en `origin/main` mediante el commit `24cca7a7a66f55b4d20674bf78ea38951f96603d` y validado en GitHub Actions PostgreSQL 17 + PostGIS 3.5 run [`47934767254`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47934767254) el `2026-12-07`)*
 - **Referencias cruzadas:** [ADR-04](../decisions/ADR-04-geospatial-and-territorial-limits.md), [ADR-06](../decisions/ADR-06-data-model-and-traceability.md), [ADR-09](../decisions/ADR-09-data-acquisition-and-update-strategy.md), [ADR-11](../decisions/ADR-11-publication-retention-and-traceability.md), [data-model.md](./data-model.md), [publication-and-retention-policy.md](./publication-and-retention-policy.md), [source-inventory.md](../research/source-inventory.md), [backend/README.md](../../backend/README.md).
 
 ---

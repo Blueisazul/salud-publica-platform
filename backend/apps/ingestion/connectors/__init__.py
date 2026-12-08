@@ -10,6 +10,11 @@ from .base import (
     ValidationResult,
     compute_sha256,
 )
+from .gob_pe_minsa import (
+    GobPeMinsaConnector,
+    assert_url_respects_gobpe_robots_rules,
+    build_gobpe_minsa_normas_url,
+)
 from .http_client import (
     DisallowedDomainError,
     HttpFetchResult,
@@ -30,6 +35,7 @@ __all__ = [
     "CollectedArtifact",
     "ConnectorIssue",
     "DisallowedDomainError",
+    "GobPeMinsaConnector",
     "HttpFetchResult",
     "IncompleteDownloadError",
     "LicenseVerificationError",
@@ -43,6 +49,8 @@ __all__ = [
     "StagingRecord",
     "SyntheticFixtureConnector",
     "ValidationResult",
+    "assert_url_respects_gobpe_robots_rules",
+    "build_gobpe_minsa_normas_url",
     "compute_sha256",
     "parse_renipress_dcat_xml",
     "verify_pnda_odc_by_license_html",

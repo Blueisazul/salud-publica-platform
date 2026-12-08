@@ -517,3 +517,186 @@ class RenipressEstablishmentRow(BaseModel):
             },
         }
         return normalized, warnings
+
+
+GOB_PE_ALLOWED_HOSTS = frozenset({"www.gob.pe", "gob.pe"})
+GOB_PE_PDF_ALLOWED_HOSTS = frozenset({"cdn.www.gob.pe", "www.gob.pe", "gob.pe"})
+
+GOB_PE_NORM_TYPE_PREFIXES: tuple[tuple[str, str], ...] = (
+    ("RESOLUCION MINISTERIAL", "RM"),
+    ("RESOLUCIÓN MINISTERIAL", "RM"),
+    ("RESOLUCION DIRECTORAL", "RD"),
+    ("RESOLUCIÓN DIRECTORAL", "RD"),
+    ("DECRETO SUPREMO", "DS"),
+    ("DECRETO LEGISLATIVO", "DL"),
+    ("LEY ", "LEY"),
+    ("LEY N", "LEY"),
+    ("DIRECTIVA", "DIRECTIVA"),
+    ("NORMA TECNICA DE SALUD", "NTS"),
+    ("NORMA TÉCNICA DE SALUD", "NTS"),
+    ("GUIA TECNICA", "GUIA"),
+    ("GUÍA TÉCNICA", "GUIA"),
+)
+
+
+def classify_gobpe_document_type(title: str) -> tuple[str, bool]:
+    """Clasifica de forma conservadora el tipo normativo desde el titulo oficial.
+
+    No interpreta contenido juridico; si el prefijo no corresponde a uno de los
+    tipos canonicos del MVP, devuelve ('OTRO', False) para revision humana.
+    """
+    upper = _collapse_spaces(title).upper()
+    for prefix, code in GOB_PE_NORM_TYPE_PREFIXES:
+        if upper.startswith(prefix):
+            return code, True
+    return "OTRO", False
+
+
+def _parse_gobpe_published_date(raw_value: str) -> tuple[date | None, bool]:
+    """Parsea datetime ISO de etiquetas <time datetime='...'> de Gob.pe sin inventar fechas."""
+    cleaned = raw_value.strip()
+    if not cleaned:
+        return None, False
+    # Ejemplos reales observados: '2026-12-02 00:00:00 -0500' o '2026-12-02'
+    date_prefix = cleaned[:10]
+    try:
+        return datetime.strptime(date_prefix, "%Y-%m-%d").date(), False
+    except ValueError:
+        return None, True
+
+
+class GobPeMinsaNormRow(BaseModel):
+    """Contrato Pydantic estricto para metadatos factuales de normas MINSA en Gob.pe (SRC-04).
+
+    Reglas de gobernanza (ADR-09 / ADR-11 / legal-research.md):
+    - Solo metadatos factuales y enlaces oficiales (METADATA_AND_LINK).
+    - Nunca descarga ni redistribuye PDFs completos.
+    - Nunca infiere vigencia juridica (validity_status siempre NO_VERIFICADA).
+    - Nunca autopublica (publication_status siempre NO_PUBLICADO).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    gobpe_numeric_id: str = Field(pattern=r"^\d+$", max_length=32)
+    external_record_id: str = Field(min_length=3, max_length=128)
+    title_raw: str = Field(min_length=5, max_length=500)
+    official_url: str = Field(min_length=20, max_length=1000)
+    pdf_url: str = Field(default="", max_length=1000)
+    published_at_raw: str = Field(default="", max_length=64)
+    summary_excerpt_raw: str = Field(default="", max_length=1000)
+
+    @field_validator("title_raw")
+    @classmethod
+    def validate_title_non_empty(cls, value: str) -> str:
+        if len(_collapse_spaces(value)) < 5:
+            raise ValueError("title_raw debe tener al menos 5 caracteres utiles.")
+        return value
+
+    @field_validator("official_url")
+    @classmethod
+    def validate_official_gobpe_url(cls, value: str) -> str:
+        from urllib.parse import urlparse
+
+        parsed = urlparse(value.strip())
+        host = parsed.netloc.lower().split(":")[0]
+        if parsed.scheme.lower() != "https" or host not in GOB_PE_ALLOWED_HOSTS:
+            raise ValueError(
+                f"official_url debe usar HTTPS sobre dominio oficial gob.pe: {value!r}"
+            )
+        if "/institucion/minsa/normas-legales/" not in parsed.path:
+            raise ValueError(
+                f"official_url fuera de /institucion/minsa/normas-legales/: {value!r}"
+            )
+        return value.strip()
+
+    @field_validator("pdf_url")
+    @classmethod
+    def validate_pdf_url_if_present(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            return ""
+        from urllib.parse import urlparse
+
+        parsed = urlparse(cleaned)
+        host = parsed.netloc.lower().split(":")[0]
+        if parsed.scheme.lower() != "https" or host not in GOB_PE_PDF_ALLOWED_HOSTS:
+            raise ValueError(
+                f"pdf_url debe usar HTTPS sobre cdn.www.gob.pe o gob.pe: {value!r}"
+            )
+        return cleaned
+
+    def to_normalized_staging_payload(
+        self,
+        *,
+        source_code: str,
+        captured_from_url: str,
+    ) -> tuple[dict[str, Any], list[tuple[str, str, str]]]:
+        """Genera metadatos normalizados no destructivos + advertencias de completitud."""
+        warnings: list[tuple[str, str, str]] = []
+        title_norm = _collapse_spaces(self.title_raw)
+        doc_type, known_type = classify_gobpe_document_type(title_norm)
+        if not known_type:
+            warnings.append(
+                (
+                    "UNMAPPED_DOCUMENT_TYPE",
+                    "MEDIA",
+                    f"Norma {self.external_record_id} ({title_norm[:80]}) sin prefijo canonico MVP; "
+                    f"marcada como OTRO para clasificacion humana.",
+                )
+            )
+
+        published_date, date_err = _parse_gobpe_published_date(self.published_at_raw)
+        if date_err:
+            warnings.append(
+                (
+                    "INVALID_PUBLISHED_DATE",
+                    "MEDIA",
+                    f"Norma {self.external_record_id} con fecha no interpretable ({self.published_at_raw!r}); "
+                    f"no se inventa fecha.",
+                )
+            )
+        elif published_date is None:
+            warnings.append(
+                (
+                    "MISSING_PUBLISHED_DATE",
+                    "BAJA",
+                    f"Norma {self.external_record_id} sin etiqueta <time datetime> en el listado.",
+                )
+            )
+
+        if not self.pdf_url:
+            warnings.append(
+                (
+                    "MISSING_PDF_LINK",
+                    "BAJA",
+                    f"Norma {self.external_record_id} sin enlace PDF directo visible en tarjeta de listado.",
+                )
+            )
+
+        normalized = {
+            "source_code": source_code,
+            "institution": "Ministerio de Salud (MINSA)",
+            "captured_from_url": captured_from_url,
+            "gobpe_numeric_id": self.gobpe_numeric_id,
+            "external_record_id": self.external_record_id,
+            "title_raw": self.title_raw,
+            "title": title_norm,
+            "norm_number": title_norm[:128],
+            "document_type": doc_type,
+            "official_url": self.official_url,
+            "pdf_url": self.pdf_url,
+            "pdf_downloaded": False,
+            "published_at_raw": self.published_at_raw,
+            "published_at": published_date.isoformat() if published_date else None,
+            "summary_excerpt_raw": self.summary_excerpt_raw,
+            "summary_excerpt": _collapse_spaces(self.summary_excerpt_raw)[:500],
+            "redistribution_policy": "METADATA_AND_LINK",
+            "legal_basis": "ART_9B_DL822",
+            "processing_status": "ENCONTRADO",
+            "review_status": "PENDIENTE_REVISION",
+            "validity_status": "NO_VERIFICADA",
+            "publication_status": "NO_PUBLICADO",
+            "is_publicly_visible": False,
+            "non_clinical_disclaimer_required": True,
+        }
+        return normalized, warnings

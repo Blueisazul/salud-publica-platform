@@ -1,6 +1,6 @@
 # Backend Modular y Pipeline de Ingesta — SANVIA (Fase F3)
 
-> **Estado:** Base técnica de **F3** respaldada en `origin/main` (`9af0ea9287e383661bbe161ee444adc622fed923`, `e97c90b`) y validada contra **PostgreSQL `17` + PostGIS `3.5` + `FTS`/`unaccent`/`pg_trgm` reales en GitHub Actions CI** (`2026-12-07`, runs [`47889514632`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47889514632) y [`47890049644`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47890049644)). En **`F3-03`** se implementó el primer conector real **`SRC-01` RENIPRESS / PNDA** hacia staging ([connector-src01-renipress.md](../docs/architecture/connector-src01-renipress.md), `28/28` pruebas offline + adquisición controlada real `RENIPRESS_30-11-2026.csv` e idempotencia `HTTP 304`/`SHA-256`; pendiente de `commit`/`push` autorizado para ejecución CI). **F3 continúa en estado `PARCIAL`**: `SRC-04` (Gob.pe) **`PENDIENTE`**, sin despliegues y sin publicación ciudadana.
+> **Estado:** Base técnica de **F3** (`9af0ea9`, `e97c90b`) y conector real **`SRC-01` RENIPRESS / PNDA** (`24cca7a7a66f55b4d20674bf78ea38951f96603d`) respaldados en `origin/main` y validados contra **PostgreSQL `17` + PostGIS `3.5` + `FTS`/`unaccent`/`pg_trgm` reales en GitHub Actions CI** (`2026-12-07`, runs [`47889514632`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47889514632), [`47890049644`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47890049644) y [`47934767254`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47934767254)). En **`F3-04`** se evaluó e implementó localmente el conector controlado **`SRC-04` Gob.pe / MINSA** en modo estricto `METADATA_AND_LINK` ([connector-src04-gobpe-minsa.md](../docs/architecture/connector-src04-gobpe-minsa.md), `32/32` pruebas offline + verificación en vivo de página 1; pendiente de `commit`/`push` autorizado y ejecución CI). **F3 continúa en estado `PARCIAL`**, sin despliegues y sin publicación ciudadana.
 
 ---
 
@@ -17,8 +17,8 @@ backend/
 ├── apps/
 │   ├── sources/                          # Entidades 1-2: Source, SourceResource
 │   ├── ingestion/                        # Entidades 3-4: IngestionRun, Evidence
-│   │   ├── connectors/                   # Desacoplados del ORM: SourceConnector, PoliteHttpClient, RenipressPndaConnector (SRC-01), SyntheticFixtureConnector
-│   │   ├── management/commands/          # ingest_renipress_staging (ejecucion controlada hacia staging)
+│   │   ├── connectors/                   # Desacoplados del ORM: SourceConnector, PoliteHttpClient, RenipressPndaConnector (SRC-01), GobPeMinsaConnector (SRC-04), SyntheticFixtureConnector
+│   │   ├── management/commands/          # ingest_renipress_staging y ingest_gobpe_minsa_staging (staging estricto)
 │   │   └── pipeline.py                   # StagingIngestionPipeline (idempotencia SHA-256/304 + staging estricto)
 │   ├── establishments/                   # Entidades 5-10 + postgis_extensions.sql (solo PostgreSQL+PostGIS)
 │   ├── documents/                        # Entidades 11-14 (4 dimensiones de estado + Opción 1 SUSTITUIDO)
@@ -59,6 +59,10 @@ $env:DJANGO_SETTINGS_MODULE = "config.settings.local"
 
 # Ejecucion controlada de SRC-01 en vivo contra PNDA (opt-in explicito, nunca en CI automatico)
 .\.venv\Scripts\python.exe backend\manage.py ingest_renipress_staging --live --confirm-live
+
+# Ejecucion controlada de SRC-04 Gob.pe/MINSA (solo metadatos y enlaces, sin PDFs ni sheet=)
+.\.venv\Scripts\python.exe backend\manage.py ingest_gobpe_minsa_staging --offline-html <ruta_html>
+.\.venv\Scripts\python.exe backend\manage.py ingest_gobpe_minsa_staging --live --confirm-live
 ```
 
 ---

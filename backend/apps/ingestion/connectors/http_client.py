@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import random
+import re
 import threading
 import time
 from dataclasses import dataclass
@@ -111,7 +112,7 @@ class PoliteHttpClient:
         self._domain_locks: dict[str, threading.Lock] = {}
         self._locks_guard = threading.Lock()
         self._last_request_at: dict[str, float] = {}
-        self._robots_cache: dict[str, tuple[RobotFileParser, float | None]] = {}
+        self._robots_cache: dict[str, tuple[RobotFileParser, float | None, list[re.Pattern[str]]]] = {}
 
     def close(self) -> None:
         self._client.close()
@@ -129,9 +130,48 @@ class PoliteHttpClient:
             raise ValueError(f"URL invalida o esquema no permitido: {url}")
         return parsed.netloc.lower()
 
+    @staticmethod
+    def _compile_wildcard_disallows(robots_text: str, user_agent: str) -> list[re.Pattern[str]]:
+        """Compila directivas Disallow con comodines '*' (p. ej. /*?sheet=) omitidas por urllib.robotparser."""
+        ua_lower = user_agent.lower()
+        active = False
+        patterns: list[re.Pattern[str]] = []
+        for raw_line in robots_text.splitlines():
+            line = raw_line.split("#", 1)[0].strip()
+            if not line or ":" not in line:
+                continue
+            key, val = [part.strip() for part in line.split(":", 1)]
+            key_lower = key.lower()
+            if key_lower == "user-agent":
+                target = val.lower()
+                active = target == "*" or target in ua_lower
+            elif key_lower == "disallow" and active and "*" in val:
+                regex = "^" + re.escape(val).replace(r"\*", ".*")
+                patterns.append(re.compile(regex))
+        return patterns
+
+    @staticmethod
+    def _matches_wildcard_disallow(url: str, patterns: list[re.Pattern[str]]) -> bool:
+        if not patterns:
+            return False
+        parsed = urlparse(url)
+        target = parsed.path + (f"?{parsed.query}" if parsed.query else "")
+        return any(pat.search(target) for pat in patterns)
+
     def _on_request_validate(self, request: httpx.Request) -> None:
-        """Valida dominio y HTTPS antes de emitir cada solicitud, incluyendo saltos de redireccion."""
-        self._validate_target_url(str(request.url))
+        """Valida dominio, HTTPS y robots.txt antes de cada solicitud (incluyendo redirecciones)."""
+        url_str = str(request.url)
+        domain = self._validate_target_url(url_str)
+        if self.respect_robots_txt and request.url.path != "/robots.txt":
+            cached = self._robots_cache.get(domain)
+            if cached is not None:
+                parser, _, wildcards = cached
+                if not parser.can_fetch(self.user_agent, url_str) or self._matches_wildcard_disallow(
+                    url_str, wildcards
+                ):
+                    raise RobotsDisallowedError(
+                        f"Redireccion bloqueada por robots.txt para {self.user_agent}: {url_str}"
+                    )
 
     def _validate_target_url(self, url: str) -> str:
         """Valida esquema, HTTPS obligatorio (si aplica) y lista blanca de dominios."""
@@ -175,10 +215,12 @@ class PoliteHttpClient:
             parser = RobotFileParser()
             parser.set_url(robots_url)
             crawl_delay: float | None = None
+            wildcards: list[re.Pattern[str]] = []
             try:
                 resp = self._client.get(robots_url)
                 if resp.status_code == 200:
                     parser.parse(resp.text.splitlines())
+                    wildcards = self._compile_wildcard_disallows(resp.text, self.user_agent)
                     cd = parser.crawl_delay(self.user_agent) or parser.crawl_delay("*")
                     if cd is not None:
                         crawl_delay = float(cd)
@@ -189,10 +231,12 @@ class PoliteHttpClient:
             except httpx.HTTPError:
                 # Ante fallo de lectura de robots.txt se detiene por prudencia (ADR-09)
                 parser.disallow_all = True
-            self._robots_cache[domain] = (parser, crawl_delay)
+            self._robots_cache[domain] = (parser, crawl_delay, wildcards)
 
-        parser, crawl_delay = self._robots_cache[domain]
-        if not parser.can_fetch(self.user_agent, url):
+        parser, crawl_delay, wildcards = self._robots_cache[domain]
+        if not parser.can_fetch(self.user_agent, url) or self._matches_wildcard_disallow(
+            url, wildcards
+        ):
             raise RobotsDisallowedError(
                 f"Acceso bloqueado por robots.txt para {self.user_agent}: {url}"
             )
