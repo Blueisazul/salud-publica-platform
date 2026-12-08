@@ -1,8 +1,8 @@
 # Conector `SRC-04` — Gob.pe / MINSA Normas Legales (Metadatos y Enlaces, `F3-04`)
 
-- **Identificador de bloque:** `F3-04`
+- **Identificador de bloque:** `F3-04` (respaldo y validación CI en `F3-04-RESPALDO-CI`)
 - **Fecha de investigación e implementación:** `2026-12-07` / `2026-12-08 UTC`
-- **Estado del conector:** **`IMPLEMENTACIÓN PARCIAL`** *(implementado y verificado localmente con `32` pruebas offline + verificación controlada en vivo de página 1 e idempotencia; pendiente de autorización de `commit`/`push` y validación CI PostgreSQL/PostGIS)*
+- **Estado del conector:** **`COMPLETADO Y VALIDADO`** *(respaldado en `origin/main` mediante el commit `ac631b6945a7b316bb9da22a351c0fea4143ecbb` y validado en GitHub Actions PostgreSQL 17 + PostGIS 3.5 run [`47970900646`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47970900646) — job `147156428114` `success`; `32` pruebas offline + `4` pruebas reales PostGIS + verificación controlada en vivo de página 1 e idempotencia)*
 - **Referencias cruzadas:** [ADR-06](../decisions/ADR-06-data-model-and-traceability.md), [ADR-09](../decisions/ADR-09-data-acquisition-and-update-strategy.md), [ADR-11](../decisions/ADR-11-publication-retention-and-traceability.md), [data-model.md](./data-model.md), [publication-and-retention-policy.md](./publication-and-retention-policy.md), [legal-research.md](../research/legal-research.md), [source-inventory.md](../research/source-inventory.md), [backend/README.md](../../backend/README.md).
 
 ---

@@ -1,10 +1,17 @@
 # Changelog — SANVIA
 
-Este archivo registra cronológicamente los hitos relevantes del proyecto siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). **Los hitos de F0–F2 bajo `[Unreleased]` corresponden a auditoría, investigación, gobernanza y arquitectura aprobada; en F3 (`2026-12-06` a `2026-12-07`) se incorporan el backend `Django + DRF`, la validación real PostgreSQL 17/PostGIS 3.5 en GitHub Actions CI, el conector real `SRC-01` RENIPRESS respaldado y validado en CI (`24cca7a`) y el conector controlado `SRC-04` Gob.pe/MINSA en modo `METADATA_AND_LINK` (`F3` continúa en estado `PARCIAL`), todavía sin producto público y sin servicios desplegados.**
+Este archivo registra cronológicamente los hitos relevantes del proyecto siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). **Los hitos de F0–F2 bajo `[Unreleased]` corresponden a auditoría, investigación, gobernanza y arquitectura aprobada; en F3 (`2026-12-06` a `2026-12-07`) se incorporan el backend `Django + DRF`, la validación real PostgreSQL 17/PostGIS 3.5 en GitHub Actions CI, el conector real `SRC-01` RENIPRESS (`24cca7a`) y el conector controlado `SRC-04` Gob.pe/MINSA (`ac631b6`, modo `METADATA_AND_LINK`), ambos respaldados y validados en CI (`F3` continúa en estado `PARCIAL`), todavía sin producto público y sin servicios desplegados.**
 
 ## [Unreleased]
 
-### Fase F3 — `F3-04`: Evaluación e integración controlada de `SRC-04` Gob.pe / MINSA y reconciliación documental de `F3-03` (`2026-12-07`, local sin commit/push; F3 continúa `PARCIAL`)
+### Fase F3 — `F3-04-RESPALDO-CI`: Respaldo controlado y validación CI de `SRC-04` Gob.pe / MINSA (`2026-12-07`/`2026-12-08 UTC`, respaldado en `origin/main`)
+- **Verified**
+  - Respaldo explícito de los `16` archivos autorizados de `F3-04` en `origin/main` mediante el commit `ac631b6945a7b316bb9da22a351c0fea4143ecbb` (`feat(ingestion): add controlled Gob.pe MINSA SRC-04 metadata connector`).
+  - Validación CI PostgreSQL 17 + PostGIS 3.5 completada con éxito en GitHub Actions run [`47970900646`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47970900646) (`job 147156428114`, `conclusion: success`; `manage.py check`, `makemigrations --check`, `migrate`, `postgis_extensions.sql`, `32` pruebas offline y `4/4` pruebas reales PostgreSQL/PostGIS/`FTS`/`AuditEvent` aprobadas).
+- **Changed**
+  - [ROADMAP.md](./ROADMAP.md), [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md), [CHANGELOG.md](./CHANGELOG.md), [README.md](./README.md), [backend/README.md](./backend/README.md) y [docs/architecture/connector-src04-gobpe-minsa.md](./docs/architecture/connector-src04-gobpe-minsa.md): actualizados con el SHA `ac631b6945a7b316bb9da22a351c0fea4143ecbb` y el run CI [`47970900646`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47970900646), manteniendo F3 en estado **`PARCIAL`**.
+
+### Fase F3 — `F3-04`: Evaluación e integración controlada de `SRC-04` Gob.pe / MINSA y reconciliación documental de `F3-03` (`2026-12-07`, registro histórico previo a `F3-04-RESPALDO-CI`; F3 continúa `PARCIAL`)
 - **Added**
   - [backend/apps/ingestion/connectors/gob_pe_minsa.py](./backend/apps/ingestion/connectors/gob_pe_minsa.py): conector controlado `GobPeMinsaConnector` (`SRC-04`) sobre `SourceConnector` y `PoliteHttpClient`, operando estrictamente en modo `METADATA_AND_LINK` (`Art. 9.b D.L. N.° 822`), bloqueando paginación `?sheet=`/`&sheet=` prohibida por `www.gob.pe/robots.txt`, sin descargar PDFs de `cdn.www.gob.pe`, escribiendo únicamente sidecars `.provenance.json` fuera de Git y aplicando `SHA-256` canónico sobre metadatos extraídos para idempotencia frente a `csrf-token` dinámico.
   - [backend/apps/ingestion/management/commands/ingest_gobpe_minsa_staging.py](./backend/apps/ingestion/management/commands/ingest_gobpe_minsa_staging.py): comando controlado de staging (`--offline-html` o `--live --confirm-live`) con `redistribution_allowed=False` (`Evidence.raw_payload_json=None`) y `approval_status=PENDING`.
@@ -15,7 +22,7 @@ Este archivo registra cronológicamente los hitos relevantes del proyecto siguie
   - [backend/apps/validation/schemas.py](./backend/apps/validation/schemas.py): añadido esquema Pydantic `GobPeMinsaNormRow` con validación de dominio HTTPS oficial y estados iniciales no verificados (`validity_status=NO_VERIFICADA`, `publication_status=NO_PUBLICADO`).
   - **Reconciliación documental `F3-03-VALIDACIÓN`:** [README.md](./README.md), [ROADMAP.md](./ROADMAP.md), [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md), [CHANGELOG.md](./CHANGELOG.md), [backend/README.md](./backend/README.md), [docs/research/source-inventory.md](./docs/research/source-inventory.md) y [docs/architecture/connector-src01-renipress.md](./docs/architecture/connector-src01-renipress.md) actualizados registrando el respaldo verificado de `F3-03` (`24cca7a7a66f55b4d20674bf78ea38951f96603d`, CI PostgreSQL 17/PostGIS 3.5 run [`47934767254`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47934767254)) y el estado local de `F3-04`.
 - **Note**
-  - Cambios locales de `F3-04` sin `commit`/`push` (pendiente de autorización expresa para respaldo y ejecución en CI). F3 continúa `PARCIAL`.
+  - *Nota histórica del corte `F3-04` (ya superada por `F3-04-RESPALDO-CI`):* al concluir `F3-04` estos cambios quedaron locales sin `commit`/`push`; posteriormente fueron respaldados en `origin/main` (`ac631b6945a7b316bb9da22a351c0fea4143ecbb`) y validados en CI PostgreSQL 17/PostGIS 3.5 (run [`47970900646`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47970900646)). F3 continúa `PARCIAL`.
 
 ### Fase F3 — `F3-03-VALIDACIÓN`: Respaldo controlado y validación CI de `SRC-01` (`2026-12-07`, respaldado en `origin/main`)
 - **Verified**
