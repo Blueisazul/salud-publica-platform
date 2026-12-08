@@ -56,8 +56,8 @@ class Organization(models.Model):
 class EstablishmentType(models.Model):
     """Catalogo normalizado de clasificacion/tipo/categoria IPRESS (Entidad 6)."""
 
-    classification = models.CharField(max_length=128)
-    facility_type = models.CharField(max_length=128)
+    classification = models.CharField(max_length=512)
+    facility_type = models.CharField(max_length=255)
     category_code = models.CharField(max_length=32)
     description = models.TextField(blank=True)
 

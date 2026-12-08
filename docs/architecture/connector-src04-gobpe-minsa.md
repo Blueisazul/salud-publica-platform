@@ -49,3 +49,13 @@ Implementado en [backend/apps/ingestion/connectors/gob_pe_minsa.py](../../backen
 
 - **Run 1 (`https://www.gob.pe/institucion/minsa/normas-legales`, página 1):** `HTTP 200`, `29` normas válidas (`7` `RM`, `22` `RD`, `29/29` con enlace PDF oficial `cdn.www.gob.pe`), `0` errores, `0` advertencias, `SHA-256` canónico `2c090d917fb81f585c5c495b012c56fcef8410570c7237b792bde6989be4642f`, `Evidence.raw_payload_json` nulo en `29/29`, `pdf_downloaded = false`, `Document.objects.count() == 0`.
 - **Run 2 (idempotencia en vivo con nuevo `ETag` de Rails):** `run_status = NO_CHANGES`, `evidences_created = 0`, `issues_created = 0`, mismo `SHA-256` canónico.
+
+---
+
+## 4. Persistencia factual y reprocesamiento controlado (`F3-06`)
+
+Para resolver la brecha detectada en `F3-05` sin debilitar la política `METADATA_AND_LINK`:
+- `Evidence.raw_payload_json` permanece estrictamente **`None`** para `SRC-04` (`redistribution_allowed=False`).
+- Se añadió la columna aditiva `Evidence.factual_metadata_json` (`ingestion/migrations/0002_evidence_factual_metadata_json.py`) validada contra una lista blanca estricta de metadatos bibliográficos y de adquisición permitidos (`schema_version="src04-factual-v1"`, `source_code`, `gobpe_numeric_id`, `external_record_id`, `title`, `norm_number`, `document_type`, `institution`, `official_url`, `pdf_url`, `published_at`, `published_at_raw`, `captured_from_url`, `redistribution_policy="METADATA_AND_LINK"`, `legal_basis="ART_9B_DL822"`, `pdf_downloaded=False`, `processing_status="ENCONTRADO"`, `review_status="PENDIENTE_REVISION"`, `validity_status="NO_VERIFICADA"`, `publication_status="NO_PUBLICADO"`, `validation_status`, `validation_warnings`). Se rechaza explícitamente cualquier HTML, firma `%PDF-` o extracto editorial (`summary_excerpt`).
+- `StagingIngestionPipeline.reprocess_from_evidence()` opera en modo `FACTUAL_METADATA` reconstruyendo filas vía `GobPeMinsaConnector.reconstruct_rows_from_factual_metadata()`, de forma idempotente, sin mutar `Evidence` ni hashes previos y sin consultas HTTP.
+- `StagingPromotionService` promueve únicamente fichas con `Review` humana (`APROBAR`) y tipo documental canónico (rechazando `OTRO` ambiguo) hacia `Document` + `DocumentVersion(file_sha256="")` + `DocumentSource(METADATA_AND_LINK)`, siempre en `publication_status=NO_PUBLICADO`, `review_status=PENDIENTE_REVISION` y `validity_status=NO_VERIFICADA`.

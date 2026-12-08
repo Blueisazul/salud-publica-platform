@@ -1,6 +1,6 @@
 # Backend Modular y Pipeline de Ingesta — SANVIA (Fase F3)
 
-> **Estado:** Base técnica de **F3** (`9af0ea9`, `e97c90b`), conector real **`SRC-01` RENIPRESS / PNDA** (`24cca7a7a66f55b4d20674bf78ea38951f96603d`) y conector controlado **`SRC-04` Gob.pe / MINSA** (`ac631b6945a7b316bb9da22a351c0fea4143ecbb`, modo estricto `METADATA_AND_LINK`; ver [connector-src04-gobpe-minsa.md](../docs/architecture/connector-src04-gobpe-minsa.md)) respaldados en `origin/main` y validados contra **PostgreSQL `17` + PostGIS `3.5` + `FTS`/`unaccent`/`pg_trgm` reales en GitHub Actions CI** (`2026-12-07`/`2026-12-08 UTC`, runs [`47889514632`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47889514632), [`47890049644`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47890049644), [`47934767254`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47934767254) y [`47970900646`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47970900646)). **F3 continúa en estado `PARCIAL`**, sin despliegues y sin publicación ciudadana.
+> **Estado:** Base técnica de **F3** (`9af0ea9`, `e97c90b`), conector real **`SRC-01` RENIPRESS / PNDA** (`24cca7a7a66f55b4d20674bf78ea38951f96603d`) y conector controlado **`SRC-04` Gob.pe / MINSA** (`ac631b6945a7b316bb9da22a351c0fea4143ecbb`, modo estricto `METADATA_AND_LINK`; ver [connector-src04-gobpe-minsa.md](../docs/architecture/connector-src04-gobpe-minsa.md)) respaldados en `origin/main` y validados contra **PostgreSQL `17` + PostGIS `3.5` + `FTS`/`unaccent`/`pg_trgm` reales en GitHub Actions CI** (`2026-12-07`/`2026-12-08 UTC`, runs [`47889514632`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47889514632), [`47890049644`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47890049644), [`47934767254`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47934767254), [`47970900646`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47970900646) y [`47971401629`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47971401629)). En **`F3-06`** se implementaron localmente promoción controlada staging → Capa 2 (`StagingPromotionService`), persistencia/reprocesamiento factual de `SRC-04` (`Evidence.factual_metadata_json`), endurecimiento solo lectura de Admin y comprobación de frescura `DEC-14` (`47` pruebas offline aprobadas, `6` omitidas; **pendiente de respaldo Git autorizado y validación CI**). **F3 continúa en estado `PARCIAL`**, sin despliegues y sin publicación ciudadana.
 
 ---
 
@@ -16,10 +16,12 @@ backend/
 │   ├── asgi.py / wsgi.py
 ├── apps/
 │   ├── sources/                          # Entidades 1-2: Source, SourceResource
-│   ├── ingestion/                        # Entidades 3-4: IngestionRun, Evidence
+│   ├── ingestion/                        # Entidades 3-4: IngestionRun, Evidence (+ factual_metadata_json; Admin solo lectura)
 │   │   ├── connectors/                   # Desacoplados del ORM: SourceConnector, PoliteHttpClient, RenipressPndaConnector (SRC-01), GobPeMinsaConnector (SRC-04), SyntheticFixtureConnector
-│   │   ├── management/commands/          # ingest_renipress_staging y ingest_gobpe_minsa_staging (staging estricto)
-│   │   └── pipeline.py                   # StagingIngestionPipeline (idempotencia SHA-256/304 + staging estricto)
+│   │   ├── management/commands/          # ingest_renipress_staging, ingest_gobpe_minsa_staging, promote_staging_records, check_source_freshness
+│   │   ├── pipeline.py                   # StagingIngestionPipeline (idempotencia SHA-256/304, staging estricto y reprocesamiento factual SRC-04)
+│   │   ├── promotion.py                  # StagingPromotionService (promocion controlada con Review, proteccion de curados y reversibilidad auditable)
+│   │   └── freshness.py                  # SourceFreshnessChecker (comprobacion basica de frescura ADR-09 / DEC-14)
 │   ├── establishments/                   # Entidades 5-10 + postgis_extensions.sql (solo PostgreSQL+PostGIS)
 │   ├── documents/                        # Entidades 11-14 (4 dimensiones de estado + Opción 1 SUSTITUIDO)
 │   ├── validation/                       # Entidades 15-16: ValidationIssue, Review + schemas.py (Pydantic)
@@ -63,6 +65,12 @@ $env:DJANGO_SETTINGS_MODULE = "config.settings.local"
 # Ejecucion controlada de SRC-04 Gob.pe/MINSA (solo metadatos y enlaces, sin PDFs ni sheet=)
 .\.venv\Scripts\python.exe backend\manage.py ingest_gobpe_minsa_staging --offline-html <ruta_html>
 .\.venv\Scripts\python.exe backend\manage.py ingest_gobpe_minsa_staging --live --confirm-live
+
+# Promocion controlada staging -> Capa 2 (exige Review humana APROBAR; nunca publica)
+.\.venv\Scripts\python.exe backend\manage.py promote_staging_records --evidence-ids 1,2 --review-id 1
+
+# Comprobacion basica de frescura de fuentes (ADR-09 / DEC-14; >40 dias para SRC-01)
+.\.venv\Scripts\python.exe backend\manage.py check_source_freshness
 ```
 
 ---
@@ -95,7 +103,7 @@ $env:DJANGO_SETTINGS_MODULE = "config.settings.test"
 
 El workflow [.github/workflows/backend-postgis-ci.yml](../.github/workflows/backend-postgis-ci.yml) ejecuta la validación real sobre un contenedor efímero fijado por digest (`postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6`) con `SANVIA_REQUIRE_POSTGIS=1`:
 
-- **Última ejecución verificada (`2026-12-07`):** GitHub Actions run [`47889514632`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47889514632) (`ace09ad`) — `manage.py check`, `makemigrations --check --dry-run`, `migrate --no-input`, `postgis_extensions.sql`, `23/23` pruebas no espaciales y `4/4` pruebas `@pytest.mark.postgis` aprobadas (`0` fallidas, `0` omitidas).
+- **Última ejecución verificada en CI (`2026-12-08 UTC`, línea base `2d83544`):** GitHub Actions run [`47971401629`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47971401629) — `manage.py check`, `makemigrations --check --dry-run`, `migrate --no-input`, `postgis_extensions.sql`, `32/32` pruebas no espaciales y `4/4` pruebas `@pytest.mark.postgis` aprobadas (`0` fallidas). *(Los cambios locales de `F3-06` —`47` pruebas offline aprobadas + `2` migraciones no destructivas— quedan pendientes de respaldo Git autorizado y nueva corrida CI).*
 - En desarrollo local Windows sin instancia PostgreSQL + PostGIS dedicada, las `4` pruebas `@pytest.mark.postgis` se omiten explícitamente sin simularse en SQLite.
 
 Para reproducir la validación contra una instancia dedicada de PostgreSQL + PostGIS:
@@ -110,5 +118,5 @@ $env:SANVIA_REQUIRE_POSTGIS = "1"
 .\.venv\Scripts\python.exe -m pytest -m postgis -v
 ```
 
-### Limitación documentada y endurecimiento de `AuditEvent` append-only
-Las guardas en [apps/audit/models.py](./apps/audit/models.py) bloquean `save()` sobre PK existente, `delete()`, `QuerySet.update()`, `QuerySet.delete()`, `update_or_create()`, `bulk_update()` y `bulk_create(..., update_conflicts=True)` a nivel ORM/aplicación. **No sustituyen los privilegios de base de datos** frente a SQL directo o roles `SUPERUSER`; por ello [postgis_extensions.sql](./apps/establishments/postgis_extensions.sql) incluye el trigger PostgreSQL `trg_audit_event_append_only` (`BEFORE UPDATE OR DELETE`) y la plantilla de privilegios `REVOKE UPDATE, DELETE, TRUNCATE ON TABLE audit_auditevent FROM sanvia_app` para aplicar al aprovisionar PostgreSQL real.
+### Limitación documentada y endurecimiento de `AuditEvent`, `Evidence` e `IngestionRun`
+Las guardas en [apps/audit/models.py](./apps/audit/models.py) bloquean `save()` sobre PK existente, `delete()`, `QuerySet.update()`, `QuerySet.delete()`, `update_or_create()`, `bulk_update()` y `bulk_create(..., update_conflicts=True)` a nivel ORM/aplicación; adicionalmente, `AuditEventAdmin`, `EvidenceAdmin` e `IngestionRunAdmin` heredan de `StrictlyReadOnlyGovernanceAdmin` (sin permisos de alta/edición/borrado, sin acciones masivas y con todos los campos solo lectura, manteniendo la visualización y sin afectar al pipeline). **Estas guardas no sustituyen los privilegios de base de datos** frente a SQL directo o roles `SUPERUSER`; por ello [postgis_extensions.sql](./apps/establishments/postgis_extensions.sql) incluye el trigger PostgreSQL `trg_audit_event_append_only` (`BEFORE UPDATE OR DELETE`, validado en CI) y la plantilla de privilegios `REVOKE UPDATE, DELETE, TRUNCATE` sobre `audit_auditevent`, `ingestion_evidence` e `ingestion_ingestionrun` para aplicar al aprovisionar PostgreSQL real.

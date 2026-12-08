@@ -19,14 +19,93 @@ from django.utils import timezone
 from apps.audit.models import AuditEvent
 from apps.ingestion.connectors.base import (
     CollectedArtifact,
+    ConnectorIssue,
     ResourceMetadata,
     RunReport,
     SourceConnector,
+    StagingRecord,
     ValidationResult,
 )
-from apps.ingestion.models import Evidence, IngestionRun
+from apps.ingestion.models import (
+    Evidence,
+    IngestionRun,
+    validate_factual_metadata_payload,
+)
 from apps.sources.models import Source, SourceResource
 from apps.validation.models import ValidationIssue
+
+FACTUAL_SCHEMA_VERSION_SRC04 = "src04-factual-v1"
+FACTUAL_SCHEMA_VERSION_DOC = "factual-doc-v1"
+FACTUAL_SCHEMA_VERSION_STAGING = "staging-normalized-v1"
+
+
+def build_factual_metadata_for_evidence(
+    rec: StagingRecord,
+    *,
+    source: Source,
+    source_resource: SourceResource,
+    warning_codes: list[str],
+) -> dict:
+    """Construye factual_metadata_json conforme a politica legal de la fuente.
+
+    Para fuentes sin redistribucion (ej. SRC-04 METADATA_AND_LINK): conserva
+    exclusivamente metadatos bibliograficos/factuales y enlaces oficiales
+    permitidos, sin HTML crudo, sin PDFs, sin extractos editoriales y sin
+    inferir vigencia ni publicacion.
+    """
+    nd = rec.normalized_data or {}
+    val_status = "VALID_WITH_WARNINGS" if warning_codes else "VALID"
+
+    if not source.redistribution_allowed:
+        schema_ver = (
+            FACTUAL_SCHEMA_VERSION_SRC04
+            if source.code == "SRC-04" or "gobpe_numeric_id" in nd
+            else FACTUAL_SCHEMA_VERSION_DOC
+        )
+        payload: dict = {
+            "schema_version": schema_ver,
+            "entity_type": rec.entity_type,
+            "source_code": source.code,
+            "external_record_id": rec.external_record_id,
+            "title": str(nd.get("title") or ""),
+            "norm_number": str(nd.get("norm_number") or ""),
+            "document_type": str(nd.get("document_type") or ""),
+            "institution": str(nd.get("institution") or source.institution),
+            "official_url": str(nd.get("official_url") or rec.source_url),
+            "pdf_url": str(nd.get("pdf_url") or ""),
+            "published_at": nd.get("published_at"),
+            "published_at_raw": str(nd.get("published_at_raw") or ""),
+            "captured_from_url": str(
+                nd.get("captured_from_url") or source_resource.canonical_url
+            ),
+            "redistribution_policy": str(
+                nd.get("redistribution_policy") or "METADATA_AND_LINK"
+            ),
+            "legal_basis": str(nd.get("legal_basis") or source.license_type),
+            "pdf_downloaded": False,
+            "processing_status": "ENCONTRADO",
+            "review_status": "PENDIENTE_REVISION",
+            "validity_status": "NO_VERIFICADA",
+            "publication_status": "NO_PUBLICADO",
+            "validation_status": val_status,
+            "validation_warnings": sorted(set(warning_codes)),
+        }
+        if nd.get("gobpe_numeric_id"):
+            payload["gobpe_numeric_id"] = str(nd["gobpe_numeric_id"])
+        validate_factual_metadata_payload(payload, redistribution_allowed=False)
+        return payload
+
+    payload = {
+        "schema_version": FACTUAL_SCHEMA_VERSION_STAGING,
+        "entity_type": rec.entity_type,
+        "source_code": source.code,
+        "external_record_id": rec.external_record_id,
+        "validation_status": val_status,
+        "validation_warnings": sorted(set(warning_codes)),
+        "normalized_data": dict(nd),
+    }
+    validate_factual_metadata_payload(payload, redistribution_allowed=True)
+    return payload
 
 
 class UnverifiedSourceError(PermissionError):
@@ -260,6 +339,11 @@ class StagingIngestionPipeline:
         evidence_batch: list[Evidence] = []
         issue_batch: list[ValidationIssue] = []
 
+        warnings_by_entity: dict[str, list[str]] = {}
+        for issue in validation.issues:
+            if not issue.is_blocking_error:
+                warnings_by_entity.setdefault(issue.entity_id, []).append(issue.issue_code)
+
         for rec in validation.valid_records:
             if rec.external_record_id in seen_external_ids:
                 duplicate_errors += 1
@@ -283,6 +367,12 @@ class StagingIngestionPipeline:
             prev_hash = prior_hashes.get(rec.external_record_id)
             if prev_hash != rec.payload_sha256:
                 records_changed += 1
+            factual_meta = build_factual_metadata_for_evidence(
+                rec,
+                source=source,
+                source_resource=source_resource,
+                warning_codes=warnings_by_entity.get(rec.external_record_id, []),
+            )
             evidence_batch.append(
                 Evidence(
                     ingestion_run=run,
@@ -290,6 +380,7 @@ class StagingIngestionPipeline:
                     source_url=rec.source_url,
                     payload_sha256=rec.payload_sha256,
                     raw_payload_json=rec.raw_payload if allow_raw else None,
+                    factual_metadata_json=factual_meta,
                     license_note=license_note,
                 )
             )
@@ -373,9 +464,44 @@ class StagingIngestionPipeline:
         *,
         actor_id: str = "staging-reprocessor",
     ) -> ValidationResult:
-        """Reprocesa de forma idempotente desde Evidence conservada sin duplicar registros."""
+        """Reprocesa de forma idempotente desde Evidence conservada sin duplicar registros.
+
+        - Para fuentes con redistribucion autorizada (`raw_payload_json` presente):
+          reprocesa directamente desde `raw_payload_json` (`RAW_PAYLOAD`).
+        - Para fuentes `METADATA_AND_LINK` (`raw_payload_json` nulo, ej. SRC-04):
+          reconstruye filas factuales exclusivamente desde `factual_metadata_json`
+          (`FACTUAL_METADATA`) sin HTML ni PDFs almacenados y sin mutar Evidence.
+        """
         evidences = list(original_run.evidences.order_by("id"))
-        raw_rows = [ev.raw_payload_json for ev in evidences if ev.raw_payload_json is not None]
+        allow_raw = bool(original_run.source_resource.source.redistribution_allowed)
+        reconstruct_issues: list[ConnectorIssue] = []
+
+        if allow_raw and any(ev.raw_payload_json is not None for ev in evidences):
+            reprocess_mode = "RAW_PAYLOAD"
+            raw_rows = [ev.raw_payload_json for ev in evidences if ev.raw_payload_json is not None]
+        else:
+            reprocess_mode = "FACTUAL_METADATA"
+            factual_items = [(ev.external_record_id, ev.factual_metadata_json) for ev in evidences]
+            reconstructor = getattr(connector, "reconstruct_rows_from_factual_metadata", None)
+            if callable(reconstructor):
+                raw_rows, reconstruct_issues = reconstructor(factual_items)
+            else:
+                raw_rows = []
+                for ext_id, meta in factual_items:
+                    if isinstance(meta, dict):
+                        raw_rows.append(dict(meta))
+                    else:
+                        reconstruct_issues.append(
+                            ConnectorIssue(
+                                entity_type="Evidence",
+                                entity_id=ext_id,
+                                issue_code="MISSING_FACTUAL_METADATA",
+                                severity="ALTA",
+                                description=f"Evidencia {ext_id} sin metadatos factuales reprocesables.",
+                                is_blocking_error=True,
+                            )
+                        )
+
         metadata = ResourceMetadata(
             source_code=original_run.source_resource.source.code,
             resource_identifier=original_run.source_resource.resource_identifier,
@@ -389,7 +515,7 @@ class StagingIngestionPipeline:
             sha256=original_run.resource_hash_sha256,
             not_modified=False,
         )
-        validation = connector.validate(artifact, raw_rows, [], None)
+        validation = connector.validate(artifact, raw_rows, reconstruct_issues, None)
 
         AuditEvent.objects.create(
             actor_type=AuditEvent.ActorType.SYSTEM_INGESTION,
@@ -398,11 +524,14 @@ class StagingIngestionPipeline:
             entity_id=str(original_run.pk),
             event_type="INGESTION_REPROCESSED",
             diff_after_json={
+                "reprocess_mode": reprocess_mode,
                 "records_seen": validation.records_seen,
                 "valid_records": len(validation.valid_records),
                 "errors_count": validation.errors_count,
                 "warnings_count": validation.warnings_count,
                 "evidences_mutated": 0,
+                "original_hashes_preserved": True,
+                "raw_payload_kept_null": not allow_raw,
             },
             ingestion_run=original_run,
         )

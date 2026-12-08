@@ -209,6 +209,41 @@ class SyntheticFixtureConnector(SourceConnector):
 
         return [], [], f"Formato no soportado: {self.fixture_format}"
 
+    def reconstruct_rows_from_factual_metadata(
+        self, factual_items: list[tuple[str, dict[str, Any] | None]]
+    ) -> tuple[list[dict[str, Any]], list[ConnectorIssue]]:
+        """Reconstruye filas factuales sinteticas desde Evidence sin HTML almacenado."""
+        rows: list[dict[str, Any]] = []
+        issues: list[ConnectorIssue] = []
+        for ext_id, meta in factual_items:
+            if not isinstance(meta, dict):
+                issues.append(
+                    ConnectorIssue(
+                        entity_type=self.entity_kind,
+                        entity_id=ext_id,
+                        issue_code="MISSING_FACTUAL_METADATA",
+                        severity="ALTA",
+                        description=f"Evidencia {ext_id} sin factual_metadata_json.",
+                        is_blocking_error=True,
+                    )
+                )
+                continue
+            if self.entity_kind == "Document":
+                rows.append(
+                    {
+                        "external_record_id": str(meta.get("external_record_id") or ext_id),
+                        "norm_number": str(meta.get("norm_number") or ""),
+                        "title": str(meta.get("title") or ""),
+                        "document_type": str(meta.get("document_type") or ""),
+                        "official_url": str(meta.get("official_url") or ""),
+                        "published_at": meta.get("published_at"),
+                    }
+                )
+            else:
+                norm = meta.get("normalized_data") if isinstance(meta.get("normalized_data"), dict) else meta
+                rows.append(dict(norm))
+        return rows, issues
+
     def validate(
         self,
         artifact: CollectedArtifact,

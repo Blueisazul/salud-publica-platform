@@ -80,3 +80,7 @@ CREATE TRIGGER trg_audit_event_append_only
 -- Plantilla de privilegios de rol de aplicacion (ejecutar por el DBA/propietario al aprovisionar):
 --   REVOKE UPDATE, DELETE, TRUNCATE ON TABLE audit_auditevent FROM sanvia_app;
 --   GRANT SELECT, INSERT ON TABLE audit_auditevent TO sanvia_app;
+--   REVOKE UPDATE, DELETE, TRUNCATE ON TABLE ingestion_evidence FROM sanvia_app;
+--   GRANT SELECT, INSERT ON TABLE ingestion_evidence TO sanvia_app;
+--   REVOKE DELETE, TRUNCATE ON TABLE ingestion_ingestionrun FROM sanvia_app;
+--   GRANT SELECT, INSERT, UPDATE ON TABLE ingestion_ingestionrun TO sanvia_app;

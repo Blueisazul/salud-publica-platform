@@ -442,6 +442,55 @@ class GobPeMinsaConnector(SourceConnector):
 
         return parsed_rows, parse_issues, None
 
+    def reconstruct_rows_from_factual_metadata(
+        self, factual_items: list[tuple[str, dict[str, Any] | None]]
+    ) -> tuple[list[dict[str, Any]], list[ConnectorIssue]]:
+        """Reconstruye filas factuales para reprocesamiento desde Evidence sin HTML ni PDF.
+
+        Cumple METADATA_AND_LINK: no inventa fechas, vigencia ni resumenes;
+        si un registro factual esta incompleto o corrupto, registra incidencia
+        sin generar fichas ficticias.
+        """
+        rows: list[dict[str, Any]] = []
+        issues: list[ConnectorIssue] = []
+        for ext_id, meta in factual_items:
+            if not isinstance(meta, dict):
+                issues.append(
+                    ConnectorIssue(
+                        entity_type="Document",
+                        entity_id=ext_id,
+                        issue_code="MISSING_FACTUAL_METADATA",
+                        severity="ALTA",
+                        description=(
+                            f"Evidencia {ext_id} carece de factual_metadata_json "
+                            f"para reprocesamiento controlado."
+                        ),
+                        is_blocking_error=True,
+                    )
+                )
+                continue
+
+            gobpe_id = str(meta.get("gobpe_numeric_id") or "").strip()
+            if not gobpe_id:
+                match = re.search(r"(\d+)$", ext_id)
+                gobpe_id = match.group(1) if match else ""
+
+            published_raw = str(
+                meta.get("published_at_raw") or meta.get("published_at") or ""
+            ).strip()
+            rows.append(
+                {
+                    "gobpe_numeric_id": gobpe_id,
+                    "external_record_id": str(meta.get("external_record_id") or ext_id),
+                    "title_raw": str(meta.get("title") or ""),
+                    "official_url": str(meta.get("official_url") or ""),
+                    "pdf_url": str(meta.get("pdf_url") or ""),
+                    "published_at_raw": published_raw,
+                    "summary_excerpt_raw": "",
+                }
+            )
+        return rows, issues
+
     def validate(
         self,
         artifact: CollectedArtifact,
