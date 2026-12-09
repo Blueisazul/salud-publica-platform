@@ -1,7 +1,7 @@
 # Registro de Decisiones Pendientes — SANVIA
 
-> **Estado:** Actualizado el `2026-12-06` tras la **formalización de decisiones de F2 y transición F2 → F3** (`ADR-01`–`ADR-11` **`Aprobado`** cubriendo las `13` decisiones activas del MVP; `DEC-06` pospuesta; **F2 cerrada formalmente** y **F3 iniciada/autorizada** todavía sin código ni dependencias instaladas).
-> **Regla fundamental:** Los `11` ADRs del MVP ([ADR-01](./ADR-01-software-license.md)–[ADR-11](./ADR-11-publication-retention-and-traceability.md)) han sido **aprobados por decisión expresa del propietario** (`DEC-11` el `2026-12-04`; `DEC-01`–`DEC-05`, `DEC-07`–`DEC-10` y `DEC-12`–`DEC-14` el `2026-12-06`, bajo **Paquete 1**, color principal **`#4DC6E2`** y **Opción 1** para `SUSTITUIDO`). `DEC-06` (OCR masivo) y la orientación sobre mordeduras/rabia continúan **pospuestas**. Todavía **no existe código funcional, dependencias instaladas ni servicios desplegados**; IGN (`DISTRITOS_LIMITES.zip`) sigue **diferido** y los controles manuales de GitHub siguen **pendientes**.
+> **Estado:** Decisiones arquitectónicas formalizadas al cierre de F2 (`2026-12-06`: `ADR-01`–`ADR-11` **`Aprobado`** cubriendo las `13` decisiones activas del MVP; `DEC-06` pospuesta; **F2 `CERRADA FORMALMENTE`**) y estado operativo reconciliado el `2026-12-09` tras el cierre post-merge de F3 (**`F3 COMPLETADA Y VERIFICADA`**, merge commit `da8ad25`, CI post-merge `48377341003`; **F4 `NO INICIADA`**).
+> **Regla fundamental:** Los `11` ADRs del MVP ([ADR-01](./ADR-01-software-license.md)–[ADR-11](./ADR-11-publication-retention-and-traceability.md)) permanecen intactos y **aprobados por decisión expresa del propietario** (`DEC-11` el `2026-12-04`; `DEC-01`–`DEC-05`, `DEC-07`–`DEC-10` y `DEC-12`–`DEC-14` el `2026-12-06`, bajo **Paquete 1**, color principal **`#4DC6E2`** y **Opción 1** para `SUSTITUIDO`). `DEC-06` (OCR masivo) y la orientación sobre mordeduras/rabia continúan **pospuestas**. El motor interno de adquisición/procesamiento F3 está completado y validado en CI, pero **no existe todavía producto público, frontend, catálogo ciudadano ni servicios desplegados**; IGN (`DISTRITOS_LIMITES.zip`) sigue **diferido a F4** y la provisión SQL `REVOKE` DBA reservada a **F9**.
 
 ## Convenciones
 
@@ -108,9 +108,10 @@
 | OCR masivo (`DEC-06`) | **POSPONER** |
 | Integraciones sin licencia o autorización verificada | **NO IMPLEMENTAR por ahora** |
 
-### Acciones y autorizaciones aún pendientes / diferidas del propietario
+### Acciones y autorizaciones aún pendientes / diferidas del propietario (`2026-12-09`)
 
-- **Controles de seguridad en GitHub (gestión manual del propietario — PENDIENTE):** Configurar manualmente en GitHub la protección de rama en `main` (`protected: false`), *Secret Scanning* y *Push Protection*.
+- **Controles de seguridad en GitHub (RESUELTO al cierre de F3 el `2026-12-09`):** Protección de `main` vía Ruleset `29032373` (con check obligatorio `Django + PostgreSQL 17 + PostGIS 3.5 + FTS/unaccent/pg_trgm` y `Require branches to be up to date` ON) y `Dependency Graph` **verificados directamente vía API**; *Dependabot alerts*, *Dependabot security updates*, *Secret scanning*, *Secret scanning alerts* y *Push protection* **confirmados ON por el propietario en GitHub UI** (ver [SECURITY.md](../../SECURITY.md) y [F3-closure-audit-consolidated.md](../audits/F3-closure-audit-consolidated.md)).
+- **Autorización expresa de F4 (PENDIENTE):** El cierre documental de F3 (`COMPLETADA Y VERIFICADA`) **no** autoriza por sí mismo la implementación de **F4** (`NO INICIADA`).
 - **Compuerta de autorización del IGN (DIFERIDA / BLOQUEADA para F4):** Descarga e inspección técnica local (fuera de Git) de `DISTRITOS_LIMITES.zip` (`ODC-By`) expresamente diferida; no descargar ni incorporar hasta autorización independiente.
-- **Despliegue externo y publicación pública:** El inicio de F3 **no** autoriza desplegar infraestructura, crear cuentas externas, asumir costes ni publicar datos sanitarios.
+- **Despliegue externo, provisión DBA y publicación pública:** No existe autorización para desplegar infraestructura, crear cuentas externas, asumir costes ni publicar datos sanitarios; la provisión SQL `REVOKE` de rol DBA queda reservada a **F9** y el mantenimiento de la advertencia de Node.js 20 en GitHub Actions (`actions/checkout@v4`, `actions/setup-python@v5`) queda registrado como pendiente no bloqueante.
 - **Desambiguación opcional de *Convocatorias de Trabajo*:** Confirmar si `convocatoriasdetrabajo.com` corresponde a la referencia prevista en `F1-05`.

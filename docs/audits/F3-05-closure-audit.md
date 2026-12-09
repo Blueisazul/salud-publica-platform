@@ -7,7 +7,7 @@
 - **Fecha de auditoría:** `2026-12-08`
 - **Línea base verificada (`HEAD` == `origin/main`):** `2d83544d0878e6df5f6b586164619cfd31e21a1e`
 - **Clasificación:** Auditoría técnica, funcional, de trazabilidad y de gobernanza (cero desarrollo nuevo, cero cambios de código/modelos/dependencias, cero `commit`/`push`).
-- **Veredicto global de cierre de F3:** **`F3 PARCIAL — BLOQUEOS RESOLUBLES IDENTIFICADOS`**
+- **Veredicto global de cierre de F3 (corte histórico `F3-05` del `2026-12-08`):** **`F3 PARCIAL — BLOQUEOS RESOLUBLES IDENTIFICADOS`** *(ver Sección 19 para el cierre post-merge del `2026-12-09` en [F3-closure-audit-consolidated.md](./F3-closure-audit-consolidated.md): **`F3 COMPLETADA Y VERIFICADA`**)*
 
 ---
 
@@ -315,3 +315,14 @@ La fase F3 **no puede declararse completada todavía**. El motor de adquisición
 #### **`F3 PARCIAL` *(código y CI: `COMPLETADA Y VERIFICADA`; cierre formal pendiente de controles GitHub del propietario y respaldo documental)* — F4 permanece `NO INICIADA`**
 
 Todos los requisitos técnicos de ingeniería de F3 (adquisición, trazabilidad, promoción controlada con revisión humana, protección de curados, `SRC-04` factual, Admin solo lectura, frescura `DEC-14`, pruebas locales y CI PostgreSQL 17 + PostGIS 3.5) están **completados y verificados sin bloqueos de código**. No obstante, F3 **no se declara `F3 CERRADA` todavía** porque persisten dos cierres administrativos/documentales verificados: (1) la rama pública `main` sigue con `protected: false` y sin verificación de *Secret Scanning*/*Push Protection*, y (2) la documentación reconciliada de cierre todavía no está respaldada en `origin/main`. Una vez que el propietario autorice el respaldo documental y active/confirme los controles de seguridad de GitHub, F3 podrá declararse formalmente **`F3 CERRADA`** y solicitarse el inicio de **F4**.
+
+---
+
+## 19. Nota de cierre post-merge (`2026-12-09`)
+
+*(Las Secciones 1–18 se preservan íntegramente como registro histórico del corte `2026-12-08`.)*
+
+Los dos pendientes administrativos/documentales registrados en la Sección 18.3 quedaron resueltos el `2026-12-09` según consta en [F3-closure-audit-consolidated.md](./F3-closure-audit-consolidated.md):
+- **Integración y CI:** [PR `#1`](https://github.com/Blueisazul/salud-publica-platform/pull/1) fusionado en `origin/main` mediante el merge commit [`da8ad25e626965386e5521b2ee28da53bd2fe7b5`](https://github.com/Blueisazul/salud-publica-platform/commit/da8ad25e626965386e5521b2ee28da53bd2fe7b5); CI `pull_request` ([`48323714442`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48323714442), [`48324617268`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48324617268)) y CI post-merge ([`48377341003`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48377341003)) completados con `15/15` pasos `success`.
+- **Controles de seguridad de GitHub:** Ruleset `Protect main` (`29032373`, con check obligatorio `Django + PostgreSQL 17 + PostGIS 3.5 + FTS/unaccent/pg_trgm` y `Require branches to be up to date` ON) y `Dependency Graph` **verificados directamente vía API**; *Dependabot alerts*, *Dependabot security updates*, *Secret scanning*, *Secret scanning alerts* y *Push protection* **confirmados ON por el propietario en GitHub UI**.
+- **Estado consolidado:** **`F3: COMPLETADA Y VERIFICADA`** · **`F4: NO INICIADA`** *(conservando como pendientes externos al cierre de F3: advertencia Node.js 20 en Actions, provisión SQL `REVOKE` DBA en F9, límites territoriales IGN en F4, ausencia de producto público y exclusión de OCR masivo/piloto antirrábico)*.
