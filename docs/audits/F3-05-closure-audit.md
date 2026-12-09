@@ -274,3 +274,44 @@ La fase F3 **no puede declararse completada todavía**. El motor de adquisición
 ## 17. Recomendación sobre transición a F4
 
 **NO solicitar ni iniciar F4 todavía.** Se recomienda ejecutar el bloque correctivo acotado **`F3-06` — Promoción controlada staging → capas normalizadas, trazabilidad de revisión y cierre técnico de F3**, mientras el propietario activa los controles manuales en GitHub. Una vez respaldado y validado `F3-06` en CI PostgreSQL 17/PostGIS 3.5, repetir una verificación breve de cierre de F3 para emitir `F3 COMPLETADA — PREPARADA PARA SOLICITAR INICIO DE F4`.
+
+---
+
+## 18. Addendum — Auditoría Independiente de Cierre de F3 (post-`F3-06-RESPALDO-CI`, `2026-12-08`)
+
+- **Identificador de referencia:** Re-auditoría independiente de cierre de F3 *(conserva `F3-05-closure-audit.md` como registro canónico de cierre sin inventar identificadores de roadmap nuevos)*.
+- **Fecha de verificación:** `2026-12-08`
+- **Rama y commit auditados:** `main` @ `f9d0e67afc29c0763fcf3f82f16602ca12af9f40` (`HEAD == origin/main`, descendiente directo de `c9bbb345cd7c9bee93573505168a9225b3552fea` [`F3-05`]).
+- **Evidencia CI verificada:** GitHub Actions run [`48087729279`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48087729279) (`job 147552707951`, `postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6`, **`15/15` pasos en `success`**, `0` fallidos).
+
+### 18.1 Resolución verificada de bloqueos B1–B4 de `F3-05`
+
+| Bloqueo `F3-05` | Estado tras auditoría independiente (`2026-12-08`) | Evidencia verificada en código, pruebas y CI |
+| :--- | :--- | :--- |
+| **B1 (P0) — Promoción controlada staging → Capa 2 + protección de curados** | **`COMPLETADA Y VERIFICADA`** | [promotion.py](../../backend/apps/ingestion/promotion.py) + [promote_staging_records.py](../../backend/apps/ingestion/management/commands/promote_staging_records.py): `Review` humana obligatoria (`APROBAR` + `reviewer_user`), transacciones atómicas, conciliación de 4 ramas, reversibilidad auditable, cero autopublicación (`AUTO_PUBLICATION_ASSIGNMENTS=[]`, `REGISTERED_TOP_URLS=['admin/', 'api/v1/health/']`), `Classification` ampliada a `512` sin truncamiento; `6` pruebas aprobadas en local y CI `48087729279`. |
+| **B2 (P0) — Persistencia factual y reprocesamiento `SRC-04`** | **`COMPLETADA Y VERIFICADA`** | `Evidence.factual_metadata_json` (`ingestion/0002`, lista blanca de `23` claves permitidas y `16` prohibidas, `raw_payload_json=None` intacto, `METADATA_AND_LINK`, sin HTML ni PDFs) + `reprocess_from_evidence()` en modo `FACTUAL_METADATA`; probado en local y CI `48087729279`. |
+| **B4 (P1) — Endurecimiento Admin, frescura `DEC-14` y coherencia documental** | **`COMPLETADA Y VERIFICADA`** *(código y CI)* / **`PENDIENTE`** *(respaldo remoto de docs reconciliados)* | `StrictlyReadOnlyGovernanceAdmin` en `AuditEventAdmin`, `EvidenceAdmin` e `IngestionRunAdmin` (`add=False`, `chg=False`, `del=False`, `actions={}`); `SourceFreshnessChecker` (`DEC-14`, `40` días `SRC-01`) probado en local y CI `48087729279`; desfase residual en `ARCHITECTURE.md`, `SECURITY.md`, `backend/README.md` y `README.md` corregido localmente el `2026-12-08` (pendiente de respaldo Git autorizado). |
+| **B3 (P1) — Controles administrativos de GitHub del propietario** | **`PENDIENTE`** *(bloqueo externo del propietario)* | Verificado vía GitHub API el `2026-12-08`: rama `main` continúa **`protected: false`**; *Secret Scanning* y *Push Protection* permanecen **`NO VERIFICABLE`** (`security_and_analysis: None`). |
+
+### 18.2 Matriz de verificación independiente de cierre de F3
+
+| # | Criterio de cierre de F3 | Estado (`2026-12-08`) | Evidencia |
+| :---: | :--- | :--- | :--- |
+| 1 | Commits de código F3 respaldados en `origin/main` | **`COMPLETADA Y VERIFICADA`** | `9af0ea9` → `24cca7a` → `ac631b6` → `c9bbb34` → `f9d0e67` (`HEAD == origin/main`) |
+| 2 | CI PostgreSQL 17 + PostGIS 3.5 verificado | **`COMPLETADA Y VERIFICADA`** | Run [`48087729279`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48087729279) (`job 147552707951`, `15/15` pasos `success`) |
+| 3 | Migraciones aditivas y `17` entidades exactas (`ADR-06`) | **`COMPLETADA Y VERIFICADA`** | `DOMAIN_ENTITIES_COUNT=17`, `makemigrations --check` exit `0`, `migrate` CI `success` |
+| 4 | Pruebas locales y de integración requeridas aprobadas | **`COMPLETADA Y VERIFICADA`** | Local: `47 passed, 0 failed, 6 skipped, 0 warnings`; CI: `47` no espaciales + `4/4` PostGIS |
+| 5 | Conectores `SRC-01` y `SRC-04` respetan sus contratos | **`COMPLETADA Y VERIFICADA`** | `SRC-01` (`ODC-By`, `6` cols. imagen excluidas); `SRC-04` (`METADATA_AND_LINK`, sin `sheet=`/PDF/HTML) |
+| 6 | Trazabilidad extremo a extremo e idempotencia demostradas | **`COMPLETADA Y VERIFICADA`** | `Source → SourceResource → IngestionRun → Evidence → Layer 2 + Review + AuditEvent` |
+| 7 | Promoción exige revisión humana y protege datos curados | **`COMPLETADA Y VERIFICADA`** | `StagingPromotionService` + `promote_staging_records.py` + `6` tests dedicados |
+| 8 | Ausencia total de publicación automática | **`COMPLETADA Y VERIFICADA`** | `0` asignaciones de autopublicación en `apps/ingestion/`; solo `admin/` y `api/v1/health/` |
+| 9 | Higiene de repositorio, dependencias y licencia `Apache-2.0` | **`COMPLETADA Y VERIFICADA`** | `141` archivos rastreados, `0` secretos/rutas, `25/25` `requirements.lock`, `LICENSE` intacto |
+| 10 | Documentación sincronizada con el repositorio remoto | **`IMPLEMENTADA, PENDIENTE DE VALIDACIÓN`** *(local lista; falta respaldo en `origin/main`)* | `9` documentos reconciliados localmente sin contradicciones; pendientes de commit/push autorizado |
+| 11 | Controles de seguridad de GitHub verificados | **`PENDIENTE`** *(bloqueo externo del propietario)* | `main` `protected: false` confirmado; *Secret Scanning* y *Push Protection* `NO VERIFICABLE` |
+| 12 | Veredicto independiente de cierre de F3 | **`F3 PARCIAL`** | Cero bloqueos técnicos de código; cierre formal bloqueado únicamente por B3 (GitHub) y respaldo documental |
+
+### 18.3 Veredicto final independiente (`2026-12-08`)
+
+#### **`F3 PARCIAL` *(código y CI: `COMPLETADA Y VERIFICADA`; cierre formal pendiente de controles GitHub del propietario y respaldo documental)* — F4 permanece `NO INICIADA`**
+
+Todos los requisitos técnicos de ingeniería de F3 (adquisición, trazabilidad, promoción controlada con revisión humana, protección de curados, `SRC-04` factual, Admin solo lectura, frescura `DEC-14`, pruebas locales y CI PostgreSQL 17 + PostGIS 3.5) están **completados y verificados sin bloqueos de código**. No obstante, F3 **no se declara `F3 CERRADA` todavía** porque persisten dos cierres administrativos/documentales verificados: (1) la rama pública `main` sigue con `protected: false` y sin verificación de *Secret Scanning*/*Push Protection*, y (2) la documentación reconciliada de cierre todavía no está respaldada en `origin/main`. Una vez que el propietario autorice el respaldo documental y active/confirme los controles de seguridad de GitHub, F3 podrá declararse formalmente **`F3 CERRADA`** y solicitarse el inicio de **F4**.

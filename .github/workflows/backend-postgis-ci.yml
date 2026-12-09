@@ -2,25 +2,25 @@ name: SANVIA Backend — Validacion PostgreSQL y PostGIS (F3)
 
 # Disparadores:
 # - workflow_dispatch: ejecucion manual bajo demanda.
-# - push (acotado estrictamente a rutas backend/CI en main): permite validar
-#   automaticamente cambios del backend y del propio workflow sin requerir tokens
-#   personales ni despliegue externo.
+# - pull_request hacia main (sin filtro paths): garantiza que todo PR hacia main
+#   (codigo, workflow o documentacion) reporte el check estable de CI sin bloquear
+#   PRs documentales cuando el check sea obligatorio en el Ruleset de main.
+# - push en main (sin filtro paths): valida cada integracion en main.
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - main
-    paths:
-      - "backend/**"
-      - "pyproject.toml"
-      - ".github/workflows/backend-postgis-ci.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: sanvia-backend-postgis-ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: sanvia-backend-postgis-ci-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate-backend-postgis:

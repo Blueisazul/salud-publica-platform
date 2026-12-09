@@ -4,7 +4,7 @@
 - **Proyecto:** SANVIA (`Blueisazul/salud-publica-platform`)
 - **Fase:** F3 — Adquisición y procesamiento de información
 - **Fecha:** `2026-12-08`
-- **Estado final del bloque `F3-06`:** **`IMPLEMENTADO, PENDIENTE DE VALIDACIÓN`** *(todas las brechas técnicas implementadas y verificadas localmente con `47/47` pruebas offline aprobadas y `0` advertencias; pendiente de respaldo Git autorizado y validación en CI PostgreSQL 17 + PostGIS 3.5 — criterio 13 — así como del gate manual de seguridad en GitHub del propietario)*
+- **Estado final del bloque `F3-06`:** **`COMPLETADO Y VERIFICADO`** *(implementación local aprobada con `47/47` pruebas offline, respaldada en `origin/main` mediante los commits `c9bbb345cd7c9bee93573505168a9225b3552fea` [`F3-05`] y `f9d0e67afc29c0763fcf3f82f16602ca12af9f40` [`F3-06`], y validada en GitHub Actions PostgreSQL 17 + PostGIS 3.5 run [`48087729279`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48087729279) — job `147552707951` `completed / success`; gate manual de seguridad en GitHub del propietario sigue pendiente de activación externa)*
 - **Estado global de F3:** **`PARCIAL`** *(F3 no se declara completada ni se inicia F4 en este bloque)*
 - **Referencias cruzadas:** [F3-05-closure-audit.md](./F3-05-closure-audit.md), [ADR-06](../decisions/ADR-06-data-model-and-traceability.md), [ADR-09](../decisions/ADR-09-data-acquisition-and-update-strategy.md), [ADR-11](../decisions/ADR-11-publication-retention-and-traceability.md), [data-model.md](../architecture/data-model.md), [publication-and-retention-policy.md](../architecture/publication-and-retention-policy.md), [ARCHITECTURE.md](../../ARCHITECTURE.md), [SECURITY.md](../../SECURITY.md), [backend/README.md](../../backend/README.md).
 
@@ -189,17 +189,23 @@ Ejecutadas localmente en Windows (`Python 3.13.3`, `Django 6.1.4`, `pytest 9.2.0
 
 ## 13. Evidencias de CI y SHA validado
 
-- **Último SHA respaldado y validado en CI PostgreSQL 17 + PostGIS 3.5:** `2d83544d0878e6df5f6b586164619cfd31e21a1e` — GitHub Actions run [`47971401629`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/47971401629) (`completed / success`, anterior a los cambios locales de `F3-06`).
-- **Validación CI de los cambios de `F3-06`:** **`PENDIENTE`** *(por restricción expresa de no ejecutar `git add`/`commit`/`push` en este bloque; deberá ejecutarse mediante el workflow existente [.github/workflows/backend-postgis-ci.yml](../../.github/workflows/backend-postgis-ci.yml) tras el respaldo Git autorizado)*.
+- **Commits respaldados en `origin/main` (`2026-12-08`, sin force-push):**
+  - Commit 1 (`F3-05`, `1` archivo): `c9bbb345cd7c9bee93573505168a9225b3552fea` — `docs(f3): add F3-05 closure audit report`.
+  - Commit 2 (`F3-06`, `26` archivos): `f9d0e67afc29c0763fcf3f82f16602ca12af9f40` — `feat(f3): add controlled promotion, SRC-04 factual reprocessing, admin hardening, and DEC-14 freshness`.
+- **Validación CI PostgreSQL 17 + PostGIS 3.5 para `F3-06` (`COMPLETADA Y VERIFICADA`):**
+  - **Workflow:** [.github/workflows/backend-postgis-ci.yml](../../.github/workflows/backend-postgis-ci.yml) (`postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6`).
+  - **Run ID:** [`48087729279`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48087729279) | **Job ID:** `147552707951` (`Django + PostgreSQL 17 + PostGIS 3.5 + FTS/unaccent/pg_trgm`).
+  - **SHA validado:** `f9d0e67afc29c0763fcf3f82f16602ca12af9f40`.
+  - **Resultado final:** **`completed / success`** (`2026-12-08T14:58:09Z` → `14:58:47Z`, `15/15` pasos en `success`: salud PostgreSQL, `manage.py check`, `makemigrations --check --dry-run`, `migrate --no-input` con ambas migraciones `0002`, `postgis_extensions.sql`, suite no espacial `pytest -m "not postgis"` [`47` aprobadas] y suite real PostgreSQL/PostGIS `pytest -m postgis` [`4/4` aprobadas]).
 
 ---
 
 ## 14. Riesgos residuales
 
-1. **Validación CI PostGIS de `F3-06` aún pendiente:** las dos migraciones aditivas (`establishments/0002` e `ingestion/0002`) y los `15` nuevos tests deben ejecutarse contra PostgreSQL 17 + PostGIS 3.5 en GitHub Actions tras autorización de respaldo.
-2. **Protección de base de datos pendiente de aprovisionamiento real:** los privilegios `REVOKE UPDATE, DELETE, TRUNCATE` para `sanvia_app` en `postgis_extensions.sql` siguen en plantilla hasta aprovisionar PostgreSQL de staging/producción (F9).
-3. **`PoliteHttpClient._on_request_validate` ante redirecciones cross-host entre múltiples hosts permitidos:** riesgo menor heredado de `F3-05` (no afecta a `SRC-01` ni `SRC-04` porque ambos permiten un único host).
-4. **Diferidos a F4 (fuera de alcance F3):** polígono distrital IGN (`DISTRITOS_LIMITES.zip`), endpoints públicos `/api/v1/*` y validación poligonal espacial de establecimientos.
+1. **Protección de base de datos pendiente de aprovisionamiento real:** los privilegios `REVOKE UPDATE, DELETE, TRUNCATE` para `sanvia_app` en `postgis_extensions.sql` siguen en plantilla hasta aprovisionar PostgreSQL de staging/producción (F9).
+2. **`PoliteHttpClient._on_request_validate` ante redirecciones cross-host entre múltiples hosts permitidos:** riesgo menor heredado de `F3-05` (no afecta a `SRC-01` ni `SRC-04` porque ambos permiten un único host).
+3. **Diferidos a F4 (fuera de alcance F3):** polígono distrital IGN (`DISTRITOS_LIMITES.zip`), endpoints públicos `/api/v1/*` y validación poligonal espacial de establecimientos.
+4. **Gates manuales de GitHub pendientes del propietario:** rama `main` confirmada `protected: false`; *Secret Scanning* y *Push Protection* en estado `NO VERIFICABLE` por API pública.
 
 ---
 
@@ -231,13 +237,13 @@ Gate independiente de código, verificado nuevamente en modo solo lectura el `20
 | 10 | Comprobación de frescura conforme a `DEC-14` probada | **`COMPLETADO Y VERIFICADO`** *(local)* | `SourceFreshnessChecker` + `check_source_freshness` (`>40d` `SRC-01`, 5 estados diferenciados sin falsos positivos) |
 | 11 | Documentación técnica reconciliada con el código | **`COMPLETADO Y VERIFICADO`** | `ARCHITECTURE.md`, `SECURITY.md`, `backend/README.md`, `connector-src01/04`, `ROADMAP.md`, `PROJECT_CONTEXT.md` |
 | 12 | Suite offline aprobada | **`COMPLETADO Y VERIFICADO`** | `47 passed, 0 failed, 6 skipped, 0 warnings` + `manage.py check` + `makemigrations --check` |
-| 13 | CI PostgreSQL 17 + PostGIS 3.5 aprobada para los cambios | **`PENDIENTE`** | Cambios locales sin respaldo remoto autorizado; requiere bloque controlado de respaldo + ejecución CI |
+| 13 | CI PostgreSQL 17 + PostGIS 3.5 aprobada para los cambios | **`COMPLETADO Y VERIFICADO`** | GitHub Actions run [`48087729279`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48087729279) (`job 147552707951`, SHA `f9d0e67afc29c0763fcf3f82f16602ca12af9f40`, `completed / success`) |
 | 14 | Riesgos y gates del propietario identificados sin presentarlos como completados | **`COMPLETADO Y VERIFICADO`** | Secciones 14 y 15 (CI pendiente + GitHub `main` `protected: false` y *Secret Scanning*/*Push Protection* `NO VERIFICADO`) |
 
 ---
 
 ## 17. Recomendación para la auditoría de cierre F3
 
-1. **Bloque inmediato recomendado (`F3-06-RESPALDO-CI`):** autorización expresa del propietario para respaldar los archivos de `F3-05` + `F3-06` en `origin/main` y ejecutar [.github/workflows/backend-postgis-ci.yml](../../.github/workflows/backend-postgis-ci.yml) verificando migraciones `0002`, `47/47` pruebas offline y `4/4` pruebas reales PostgreSQL 17 + PostGIS 3.5.
-2. **Acción manual paralela del propietario:** activar protección de rama `main`, exigir status check `backend-postgis-ci` y verificar/activar *Secret Scanning* y *Push Protection*.
-3. **Auditoría independiente de cierre de F3 (`F3-07` / cierre F3):** una vez validada la corrida CI y confirmados los controles de GitHub, ejecutar una auditoría breve e independiente para emitir el veredicto formal de cierre de F3 y recién entonces solicitar autorización de inicio de **F4**.
+1. **Respaldo y CI (`F3-06-RESPALDO-CI`):** **`COMPLETADA Y VERIFICADA`** (`c9bbb345cd7c9bee93573505168a9225b3552fea` + `f9d0e67afc29c0763fcf3f82f16602ca12af9f40`, CI PostgreSQL 17 + PostGIS 3.5 run [`48087729279`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48087729279) en `success`; cero discrepancias de inventario).
+2. **Acción manual pendiente del propietario en GitHub UI:** activar protección de rama `main`, exigir status check `backend-postgis-ci`, bloquear *force-push*/eliminación y verificar/activar *Secret Scanning* y *Push Protection*.
+3. **Auditoría breve e independiente de cierre de F3:** siguiente bloque recomendado para verificar integralmente el cumplimiento de los criterios globales de F3 (incluyendo los controles manuales del propietario y el respaldo de las actualizaciones documentales de continuidad de Fase G) antes de solicitar autorización de inicio de **F4**.
