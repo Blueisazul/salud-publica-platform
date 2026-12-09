@@ -2,10 +2,11 @@
 
 - **Proyecto:** SANVIA ([Blueisazul/salud-publica-platform](https://github.com/Blueisazul/salud-publica-platform))
 - **Fase auditada:** F3 — Adquisición y procesamiento de información
-- **Fecha de ejecución:** `2026-12-08`
-- **Commit base en `origin/main`:** `f9d0e67afc29c0763fcf3f82f16602ca12af9f40` (`HEAD == origin/main` al inicio)
-- **Rama de trabajo dedicada:** `chore/f3-ci-pr-and-closure-audit`
-- **Estado de F3:** **`PARCIAL`** *(alcance técnico de código, pruebas locales y CI en `push` a `main`: **`COMPLETADA Y VERIFICADA`**; cierre formal bloqueado por apertura/validación CI del PR hacia `main`, activación del status check obligatorio en Ruleset `29032373`, verificación autenticada de *Secret Scanning*/*Alerts*/*Push Protection*/*Dependabot* y fusión del PR por el propietario)*
+- **Fecha de ejecución:** `2026-12-08` *(actualizado el `2026-12-09` con PR `#1` y validación CI en `pull_request`)*
+- **Commit base en `origin/main`:** `f9d0e67afc29c0763fcf3f82f16602ca12af9f40`
+- **Rama de trabajo dedicada y PR:** `chore/f3-ci-pr-and-closure-audit` → [PR `#1`](https://github.com/Blueisazul/salud-publica-platform/pull/1) (`open`, base `main`)
+- **CI verificado en `pull_request`:** Run [`48323714442`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48323714442) (`job 148372930068`, check exacto `Django + PostgreSQL 17 + PostGIS 3.5 + FTS/unaccent/pg_trgm`, SHA `412f1a65f8c35f42ab3f22e2a8a8cd1123ef3653`, **`15/15` pasos `completed / success`**)
+- **Estado de F3:** **`PARCIAL`** *(alcance técnico de código, pruebas locales, CI en `push` a `main` y CI en `pull_request`: **`COMPLETADA Y VERIFICADA`**; cierre formal bloqueado únicamente por: (1) añadir el status check obligatorio al Ruleset `29032373` en GitHub UI, (2) verificación autenticada de *Secret Scanning*/*Alerts*/*Push Protection*/*Dependabot alerts* por el propietario y (3) fusión del PR `#1` por el propietario)*
 - **Estado de F4:** **`NO INICIADA`**
 - **Referencias cruzadas:** [F3-05-closure-audit.md](./F3-05-closure-audit.md), [F3-06-implementation-audit.md](./F3-06-implementation-audit.md), [ROADMAP.md](../../ROADMAP.md), [PROJECT_CONTEXT.md](../../PROJECT_CONTEXT.md), [SECURITY.md](../../SECURITY.md), [ARCHITECTURE.md](../../ARCHITECTURE.md), [backend-postgis-ci.yml](../../.github/workflows/backend-postgis-ci.yml).
 
@@ -62,7 +63,7 @@ Se actualizó [.github/workflows/backend-postgis-ci.yml](../../.github/workflows
 - Añadido disparador `pull_request: branches: [main]` **sin filtro `paths:`** y eliminado el filtro `paths:` en `push: branches: [main]`, evitando que los PRs documentales queden bloqueados cuando el check sea obligatorio.
 - Concurrencia ajustada a `group: sanvia-backend-postgis-ci-${{ github.event_name }}-${{ github.head_ref || github.ref }}` con `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`.
 - Preservados intactos: `permissions: contents: read`, `ubuntu-24.04`, imagen `postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6`, `Python 3.13`, `requirements.lock`, `psycopg[binary]==3.3.9`, `SANVIA_REQUIRE_POSTGIS: "1"` y el nombre exacto del check **`Django + PostgreSQL 17 + PostGIS 3.5 + FTS/unaccent/pg_trgm`**.
-- **Estado de validación CI en PR:** **`IMPLEMENTADA, PENDIENTE DE VALIDACIÓN`** hasta que se abra el PR en GitHub desde `chore/f3-ci-pr-and-closure-audit` hacia `main` y concluya el workflow en `pull_request` con `success`.
+- **Estado de validación CI en PR:** **`COMPLETADA Y VERIFICADA`** — [PR `#1`](https://github.com/Blueisazul/salud-publica-platform/pull/1) disparó automáticamente el evento `pull_request` hacia `main` en el run [`48323714442`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48323714442) (`job 148372930068`, SHA `412f1a65f8c35f42ab3f22e2a8a8cd1123ef3653`, `2026-12-09T14:25:53Z` → `14:26:41Z`, **`15/15` pasos `completed / success`**), publicando el check exacto **`Django + PostgreSQL 17 + PostGIS 3.5 + FTS/unaccent/pg_trgm`** (`app_slug: github-actions`, `app_id: 15368`). Con ello queda demostrada la viabilidad sin deadlock para activar este check como obligatorio en el Ruleset `29032373`.
 
 ---
 
@@ -74,7 +75,7 @@ Se actualizó [.github/workflows/backend-postgis-ci.yml](../../.github/workflows
 | **Pull Request obligatorio** | **Activo** (`0` aprobaciones requeridas) | `GET /rules/branches/main` (`type: pull_request`) | Ninguna | **Activo (verificado)** | Adecuado para mantenedor único | Conservar en `0` aprobaciones |
 | **Force push bloqueado** | **Activo** | `GET /rules/branches/main` (`type: non_fast_forward`) | Ninguna | **Activo (verificado)** | Ninguna | Ninguna |
 | **Eliminación de `main` bloqueada** | **Activo** | `GET /rules/branches/main` (`type: deletion`) | Ninguna | **Activo (verificado)** | Ninguna | Ninguna |
-| **Status check obligatorio CI** | **No configurado** | `GET /rules/branches/main` sin `required_status_checks` | Workflow corregido en rama para `pull_request` | **Pendiente** *(bloqueado por permisos `gh` y ejecución PR)* | `gh auth status` sin sesión (`HTTP 401`) | Tras abrir PR y verificar check verde, añadir **`Django + PostgreSQL 17 + PostGIS 3.5 + FTS/unaccent/pg_trgm`** (`GitHub Actions`) al Ruleset `29032373` |
+| **Status check obligatorio CI** | **No configurado** | `GET /rules/branches/main` sin `required_status_checks` | Workflow corregido y validado en PR `#1` (`48323714442` `success`) | **Listo para activar (bloqueado por permisos `gh`)** | `gh auth status` sin sesión (`HTTP 401`) | En Ruleset `29032373`, activar *Require status checks to pass* y añadir exactamente **`Django + PostgreSQL 17 + PostGIS 3.5 + FTS/unaccent/pg_trgm`** (`GitHub Actions`) |
 | **Secret Scanning (detección)** | **No verificable** | `security_and_analysis: null` sin auth | Ninguna | **Bloqueado por permisos** | `gh` no autenticado | Confirmar **Enabled** en `Settings → Advanced Security → Secret Protection` |
 | **Secret Scanning alerts** | **No verificable** | `GET /secret-scanning/alerts` (`HTTP 401`) | Ninguna | **Bloqueado por permisos** | `gh` no autenticado | Confirmar **Enabled** en `Settings → Advanced Security → Secret Protection` |
 | **Push Protection** | **No verificable** *(informado activo por propietario)* | `security_and_analysis: null` sin auth | Ninguna (no desactivado) | **Bloqueado por permisos** | `gh` no autenticado | Confirmar **Enabled** junto a alertas |
@@ -86,11 +87,9 @@ Se actualizó [.github/workflows/backend-postgis-ci.yml](../../.github/workflows
 
 ## 6. Veredicto consolidado y pasos exactos para cerrar F3
 
-### Veredicto actual: **`F3 PARCIAL`** *(código y CI en `main`: `COMPLETADA Y VERIFICADA`; F4 permanece `NO INICIADA`)*
+### Veredicto actual (`2026-12-09`): **`F3 PARCIAL`** *(código, pruebas y CI en `push` y `pull_request`: **`COMPLETADA Y VERIFICADA`**; F4 permanece `NO INICIADA`)*
 
-**Condiciones exactas que restan para declarar `F3 COMPLETADA Y VERIFICADA` (y habilitar la solicitud de inicio de F4):**
-1. **Abrir el Pull Request** en GitHub desde la rama publicada `chore/f3-ci-pr-and-closure-audit` hacia `main` (el push de la rama se ejecuta en este bloque; la apertura del PR por CLI está bloqueada por `gh auth status` no autenticado).
-2. **Comprobar en el PR** que el check **`Django + PostgreSQL 17 + PostGIS 3.5 + FTS/unaccent/pg_trgm`** se dispara automáticamente por evento `pull_request` y concluye en **`success`**.
-3. **Configurar ese check como obligatorio** en el Ruleset `Protect main` (`29032373`) sin exigir múltiples revisores.
-4. **Confirmar en `Settings → Advanced Security`** el estado activo de *Secret Scanning*, *Secret scanning alerts*, *Push Protection* y *Dependabot alerts* (sin funciones de IA/pago).
-5. **Fusionar el PR** (decisión exclusiva del propietario) para que `origin/main` incorpore el workflow corregido y toda la documentación reconciliada.
+**Condiciones exactas que restan (todas en interfaz de GitHub del propietario) para declarar `F3 COMPLETADA Y VERIFICADA` y habilitar la solicitud de inicio de F4:**
+1. **Activar el status check obligatorio en Ruleset `Protect main` (`29032373`):** marcar *Require status checks to pass* y añadir exactamente **`Django + PostgreSQL 17 + PostGIS 3.5 + FTS/unaccent/pg_trgm`** (`GitHub Actions`), manteniendo `0` aprobaciones requeridas, bloqueo de *force push*, bloqueo de eliminación y PR obligatorio. *(PR `#1` run [`48323714442`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48323714442) demostró que el check se ejecuta y aprueba en `pull_request` sin deadlock.)*
+2. **Confirmar controles gratuitos de seguridad en `Settings → Advanced Security / Code security`:** verificar **Enabled** en *Secret scanning*, *Secret scanning alerts*, *Push protection* y *Dependabot alerts* (sin activar *AI Scan* ni *Copilot Autofix*).
+3. **Revisar y fusionar [PR `#1`](https://github.com/Blueisazul/salud-publica-platform/pull/1)** (decisión exclusiva del propietario) para integrar el workflow corregido y toda la documentación reconciliada en `origin/main`.
