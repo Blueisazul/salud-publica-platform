@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
@@ -85,6 +86,17 @@ class Review(models.Model):
         ordering = ["-reviewed_at", "-id"]
         verbose_name = "Revision humana"
         verbose_name_plural = "Revisiones humanas"
+
+    def clean(self) -> None:
+        super().clean()
+        if not (self.rationale or "").strip():
+            raise ValidationError(
+                {"rationale": "Toda revision humana exige justificacion documentada (rationale)."}
+            )
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         return f"Review#{self.pk} {self.action} ({self.entity_type}:{self.entity_id})"
