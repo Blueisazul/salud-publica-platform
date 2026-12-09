@@ -13,10 +13,18 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-PERU_LAT_MIN = Decimal("-18.5")
-PERU_LAT_MAX = Decimal("0.1")
-PERU_LON_MIN = Decimal("-81.5")
-PERU_LON_MAX = Decimal("-68.5")
+from apps.validation.geo_quality import (
+    ANOMALOUS_DEPT_DISTANCE_THRESHOLD_KM,
+    PERU_LAT_MAX,
+    PERU_LAT_MIN,
+    PERU_LON_MAX,
+    PERU_LON_MIN,
+    distance_to_declared_department_km,
+    evaluate_address_completeness,
+    is_low_precision_coordinate,
+    is_suspected_lat_lon_swap,
+    is_within_peru_bbox,
+)
 
 PLACEHOLDER_PHONES = {"NO TIENE", "ACTUALIZAR", "0", "S/N", "000-000000", "-", "--", ""}
 
@@ -367,10 +375,7 @@ class RenipressEstablishmentRow(BaseModel):
                 "issues": issues,
             }
 
-        if not (
-            PERU_LAT_MIN <= norte_dec <= PERU_LAT_MAX
-            and PERU_LON_MIN <= este_dec <= PERU_LON_MAX
-        ):
+        if not is_within_peru_bbox(norte_dec, este_dec):
             issues.append(
                 (
                     "FUERA_DE_PERU",
@@ -379,6 +384,15 @@ class RenipressEstablishmentRow(BaseModel):
                     f"(NORTE/lat={norte_dec}, ESTE/lon={este_dec}); no se invierte ni corrige silenciosamente.",
                 )
             )
+            if is_suspected_lat_lon_swap(norte_dec, este_dec):
+                issues.append(
+                    (
+                        "SUSPECTED_LAT_LON_SWAP",
+                        "ALTA",
+                        f"Posible inversion latitud/longitud en registro {self.cod_ipress_normalized} "
+                        f"(NORTE={norte_dec}, ESTE={este_dec}); requiere revision humana sin autocoreccion.",
+                    )
+                )
             return {
                 "raw_norte_lat": self.NORTE,
                 "raw_este_lon": self.ESTE,
@@ -386,11 +400,50 @@ class RenipressEstablishmentRow(BaseModel):
                 "parsed_lon": str(este_dec),
                 "confidence_state": "FUERA_DE_PERU",
                 "precision_level": "NINGUNA",
+                "distance_to_declared_dept_km": None,
                 "is_mappable": False,
                 "geo_verified": False,
                 "ign_polygon_validated": False,
                 "issues": issues,
             }
+
+        if is_low_precision_coordinate(self.NORTE, self.ESTE):
+            issues.append(
+                (
+                    "LOW_COORDINATE_PRECISION",
+                    "ALTA",
+                    f"Registro {self.cod_ipress_normalized} con precision insuficiente "
+                    f"(<=2 decimales: NORTE={self.NORTE!r}, ESTE={self.ESTE!r}); "
+                    f"conservado valor original, is_mappable=False.",
+                )
+            )
+            return {
+                "raw_norte_lat": self.NORTE,
+                "raw_este_lon": self.ESTE,
+                "parsed_lat": str(norte_dec),
+                "parsed_lon": str(este_dec),
+                "confidence_state": "COORDENADA_INVALIDA",
+                "precision_level": "NINGUNA",
+                "distance_to_declared_dept_km": None,
+                "is_mappable": False,
+                "geo_verified": False,
+                "ign_polygon_validated": False,
+                "issues": issues,
+            }
+
+        dept_dist_km = distance_to_declared_department_km(
+            norte_dec, este_dec, self.ubigeo_normalized
+        )
+        if dept_dist_km is not None and dept_dist_km > ANOMALOUS_DEPT_DISTANCE_THRESHOLD_KM:
+            issues.append(
+                (
+                    "ANOMALOUS_DEPT_DISTANCE_GT_500KM",
+                    "ALTA",
+                    f"Anomalia territorial (requiere revision humana, no prueba automatica): "
+                    f"registro {self.cod_ipress_normalized} (UBIGEO {self.ubigeo_normalized}) "
+                    f"a {dept_dist_km} km (>500 km) de su departamento declarado; is_mappable=False.",
+                )
+            )
 
         return {
             "raw_norte_lat": self.NORTE,
@@ -399,7 +452,8 @@ class RenipressEstablishmentRow(BaseModel):
             "parsed_lon": str(este_dec),
             "confidence_state": "DECLARADA_EN_PERU",
             "precision_level": "APROXIMADA",
-            "is_mappable": False,  # Staging: nunca marcar mapeable/verificado sin validacion F4/revision
+            "distance_to_declared_dept_km": str(dept_dist_km) if dept_dist_km is not None else None,
+            "is_mappable": False,  # Politica F4-02: DECLARADA_EN_PERU nunca es mapeable
             "geo_verified": False,
             "ign_polygon_validated": False,
             "issues": issues,
@@ -444,6 +498,10 @@ class RenipressEstablishmentRow(BaseModel):
 
         geo = self.evaluate_coordinates()
         warnings.extend(geo["issues"])
+
+        addr_warning = evaluate_address_completeness(self.DIRECCION)
+        if addr_warning is not None:
+            warnings.append(addr_warning)
 
         category_clean = _collapse_spaces(self.CATEGORIA)
         category_normalized = (
@@ -511,6 +569,7 @@ class RenipressEstablishmentRow(BaseModel):
                 "parsed_lon": geo["parsed_lon"],
                 "confidence_state": geo["confidence_state"],
                 "precision_level": geo["precision_level"],
+                "distance_to_declared_dept_km": geo.get("distance_to_declared_dept_km"),
                 "is_mappable": geo["is_mappable"],
                 "geo_verified": geo["geo_verified"],
                 "ign_polygon_validated": geo["ign_polygon_validated"],
