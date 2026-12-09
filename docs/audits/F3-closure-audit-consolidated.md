@@ -2,12 +2,14 @@
 
 - **Proyecto:** SANVIA ([Blueisazul/salud-publica-platform](https://github.com/Blueisazul/salud-publica-platform))
 - **Fase auditada:** F3 — Adquisición y procesamiento de información
-- **Fecha de ejecución:** `2026-12-08` *(actualizado el `2026-12-09` con PR `#1` y validación CI en `pull_request`)*
-- **Commit base en `origin/main`:** `f9d0e67afc29c0763fcf3f82f16602ca12af9f40`
-- **Rama de trabajo dedicada y PR:** `chore/f3-ci-pr-and-closure-audit` → [PR `#1`](https://github.com/Blueisazul/salud-publica-platform/pull/1) (`open`, base `main`)
-- **CI verificado en `pull_request`:** Run [`48323714442`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48323714442) (`job 148372930068`, check exacto `Django + PostgreSQL 17 + PostGIS 3.5 + FTS/unaccent/pg_trgm`, SHA `412f1a65f8c35f42ab3f22e2a8a8cd1123ef3653`, **`15/15` pasos `completed / success`**)
-- **Estado de F3:** **`PARCIAL`** *(alcance técnico de código, pruebas locales, CI en `push` a `main` y CI en `pull_request`: **`COMPLETADA Y VERIFICADA`**; cierre formal bloqueado únicamente por: (1) añadir el status check obligatorio al Ruleset `29032373` en GitHub UI, (2) verificación autenticada de *Secret Scanning*/*Alerts*/*Push Protection*/*Dependabot alerts* por el propietario y (3) fusión del PR `#1` por el propietario)*
-- **Estado de F4:** **`NO INICIADA`**
+- **Fecha de ejecución:** `2026-12-08` *(actualizado el `2026-12-09` con PR `#1`, validación CI `pull_request`, fusión en `main` y cierre post-merge de F3)*
+- **Commit de cierre en `origin/main`:** `da8ad25e626965386e5521b2ee28da53bd2fe7b5` *(merge commit de [PR `#1`](https://github.com/Blueisazul/salud-publica-platform/pull/1); commit técnico base `f9d0e67afc29c0763fcf3f82f16602ca12af9f40`)*
+- **Rama de trabajo y PR integrado:** `chore/f3-ci-pr-and-closure-audit` → [PR `#1`](https://github.com/Blueisazul/salud-publica-platform/pull/1) (`closed / merged` el `2026-12-09T18:43:43Z` en `main`)
+- **CI verificado en `pull_request` y post-merge:**
+  - `pull_request` PR `#1`: runs [`48323714442`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48323714442) (`412f1a6`) y [`48324617268`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48324617268) (`a227a47`), ambos **`15/15` pasos `completed / success`**.
+  - Post-merge en `main` (`push`): run [`48377341003`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48377341003) (`job 148565569711`, check exacto `Django + PostgreSQL 17 + PostGIS 3.5 + FTS/unaccent/pg_trgm`, SHA `da8ad25e626965386e5521b2ee28da53bd2fe7b5`, **`15/15` pasos `completed / success`**).
+- **Estado de F3:** **`COMPLETADA Y VERIFICADA`** *(ver Sección 7 — Cierre post-merge de F3 el `2026-12-09`; las Secciones 1–6 conservan íntegra la cronología histórica previa a la fusión)*
+- **Estado de F4:** **`NO INICIADA`** *(el cierre documental de F3 no autoriza por sí mismo la implementación de F4)*
 - **Referencias cruzadas:** [F3-05-closure-audit.md](./F3-05-closure-audit.md), [F3-06-implementation-audit.md](./F3-06-implementation-audit.md), [ROADMAP.md](../../ROADMAP.md), [PROJECT_CONTEXT.md](../../PROJECT_CONTEXT.md), [SECURITY.md](../../SECURITY.md), [ARCHITECTURE.md](../../ARCHITECTURE.md), [backend-postgis-ci.yml](../../.github/workflows/backend-postgis-ci.yml).
 
 ---
@@ -85,11 +87,64 @@ Se actualizó [.github/workflows/backend-postgis-ci.yml](../../.github/workflows
 
 ---
 
-## 6. Veredicto consolidado y pasos exactos para cerrar F3
+## 6. Veredicto histórico pre-merge (`2026-12-09`, antes de fusionar PR `#1`)
 
-### Veredicto actual (`2026-12-09`): **`F3 PARCIAL`** *(código, pruebas y CI en `push` y `pull_request`: **`COMPLETADA Y VERIFICADA`**; F4 permanece `NO INICIADA`)*
+### Veredicto histórico previo a la fusión (`2026-12-09`): **`F3 PARCIAL`** *(código, pruebas y CI en `push` y `pull_request`: **`COMPLETADA Y VERIFICADA`**; superado por la Sección 7 tras el merge de PR `#1`)*
 
-**Condiciones exactas que restan (todas en interfaz de GitHub del propietario) para declarar `F3 COMPLETADA Y VERIFICADA` y habilitar la solicitud de inicio de F4:**
+**Condiciones exactas que restaban en ese corte (resueltas en la Sección 7):**
 1. **Activar el status check obligatorio en Ruleset `Protect main` (`29032373`):** marcar *Require status checks to pass* y añadir exactamente **`Django + PostgreSQL 17 + PostGIS 3.5 + FTS/unaccent/pg_trgm`** (`GitHub Actions`), manteniendo `0` aprobaciones requeridas, bloqueo de *force push*, bloqueo de eliminación y PR obligatorio. *(PR `#1` run [`48323714442`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48323714442) demostró que el check se ejecuta y aprueba en `pull_request` sin deadlock.)*
 2. **Confirmar controles gratuitos de seguridad en `Settings → Advanced Security / Code security`:** verificar **Enabled** en *Secret scanning*, *Secret scanning alerts*, *Push protection* y *Dependabot alerts* (sin activar *AI Scan* ni *Copilot Autofix*).
 3. **Revisar y fusionar [PR `#1`](https://github.com/Blueisazul/salud-publica-platform/pull/1)** (decisión exclusiva del propietario) para integrar el workflow corregido y toda la documentación reconciliada en `origin/main`.
+
+---
+
+## 7. Cierre post-merge de F3 (`2026-12-09`)
+
+### 7.1 Evidencias verificadas directamente por el agente (Git + API pública de GitHub)
+
+| Elemento | Evidencia verificada directamente (`2026-12-09`) | Resultado |
+| :--- | :--- | :--- |
+| **Fusión de PR `#1`** | [PR `#1`](https://github.com/Blueisazul/salud-publica-platform/pull/1): `state=closed`, `merged=True`, `merged_at=2026-12-09T18:43:43Z`, `3` commits, `11` archivos | **VERIFICADO** |
+| **Merge commit en `main`** | [`da8ad25e626965386e5521b2ee28da53bd2fe7b5`](https://github.com/Blueisazul/salud-publica-platform/commit/da8ad25e626965386e5521b2ee28da53bd2fe7b5) (`parents: f9d0e67afc29, a227a4734cbd`), integrado en `origin/main` y sincronizado en `main` local | **VERIFICADO** |
+| **CI `pull_request` en PR `#1`** | Runs [`48323714442`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48323714442) (`412f1a6`) y [`48324617268`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48324617268) (`a227a47`, solo docs) — ambos `15/15` pasos `completed / success` | **VERIFICADO** |
+| **CI post-merge en `main`** | Run [`48377341003`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48377341003) (`event=push`, `sha=da8ad25e626965386e5521b2ee28da53bd2fe7b5`, job `148565569711`, `2026-12-09T18:43:47Z` → `18:44:39Z`), **`15/15` pasos `completed / success`** | **VERIFICADO** |
+| **Ruleset `Protect main` (`29032373`)** | `GET /rulesets/29032373` (`HTTP 200`, `enforcement: active`, `updated_at: 2026-12-09T18:02:10.964Z`): `deletion`, `non_fast_forward`, `pull_request` (`0` aprobaciones) y **`required_status_checks` activo** con **`Django + PostgreSQL 17 + PostGIS 3.5 + FTS/unaccent/pg_trgm`** (`integration_id: 15368`, `GitHub Actions`) + **`strict_required_status_checks_policy: true`** (*Require branches to be up to date before merging*: ON) | **VERIFICADO Y ACTIVO** |
+| **Dependency Graph** | Workflows dinámicos `Graph Update: pip` — runs [`48104418944`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48104418944) y [`48372551096`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48372551096), ambos `completed / success` | **VERIFICADO Y ACTIVO** |
+| **Advertencia no bloqueante de Actions** | Anotación `[warning]` en job `148565569711` (run `48377341003`): deprecación de Node.js 20 en `actions/checkout@v4` y `actions/setup-python@v5` (forzados a Node.js 24). Mantenimiento pendiente, no fallo de CI ni bloqueo de F3 | **REGISTRADO** |
+
+### 7.2 Evidencias proporcionadas por el propietario mediante la interfaz de GitHub
+
+Los siguientes controles no son consultables mediante la API pública sin autenticación administrativa (`security_and_analysis: null`, endpoints `/dependabot/alerts` y `/secret-scanning/alerts` con `HTTP 401`) y quedan registrados con base en la **confirmación expresa del propietario en GitHub UI**:
+
+| Control en GitHub UI | Estado confirmado por el propietario | Fuente de evidencia |
+| :--- | :---: | :--- |
+| **Dependabot alerts** | **ON** | Confirmación del propietario en GitHub UI *(no consultable por API pública)* |
+| **Dependabot security updates** | **ON** | Confirmación del propietario en GitHub UI *(no consultable por API pública)* |
+| **Secret scanning** | **ON** | Confirmación del propietario en GitHub UI *(no consultable por API pública)* |
+| **Secret scanning alerts** | **ON** | Confirmación del propietario en GitHub UI *(no consultable por API pública)* |
+| **Push protection** | **ON** | Confirmación del propietario en GitHub UI *(no consultable por API pública)* |
+
+### 7.3 Veredicto final consolidado de F3 (`2026-12-09`)
+
+#### **`F3: COMPLETADA Y VERIFICADA`** · **`F4: NO INICIADA`**
+
+El cierre de F3 queda fundamentado en:
+1. Backend modular `Django + DRF` y modelo de datos de `17` entidades exactas (`ADR-02`, `ADR-03`, `ADR-06`).
+2. Conector `SRC-01` RENIPRESS / PNDA (`ODC-By`, `24cca7a`, exclusión de `IMAGEN_1..3`).
+3. Conector `SRC-04` Gob.pe / MINSA (`METADATA_AND_LINK`, `ac631b6`, sin HTML crudo, PDFs ni `?sheet=`).
+4. Promoción controlada de staging a Capa 2 con revisión humana obligatoria (`Review`), protección de campos curados y reversibilidad auditable (`f9d0e67`).
+5. Administración de solo lectura (`StrictlyReadOnlyGovernanceAdmin`) y auditoría `AuditEvent` append-only (ORM + trigger PostgreSQL `trg_audit_event_append_only` validado en CI).
+6. Comprobación básica de frescura de fuentes `DEC-14` (`SourceFreshnessChecker`).
+7. Pruebas locales reproducibles (`47 passed, 0 failed, 6 skipped, 0 warnings`) y CI real **PostgreSQL 17 + PostGIS 3.5 + `FTS`/`unaccent`/`pg_trgm`** validado en `push` (`48087729279`), en `pull_request` (`48323714442` y `48324617268`) y post-merge (`48377341003`).
+8. [PR `#1`](https://github.com/Blueisazul/salud-publica-platform/pull/1) fusionado en `main` (`da8ad25e626965386e5521b2ee28da53bd2fe7b5`), Ruleset `Protect main` (`29032373`) con status check obligatorio verificado por API y controles de seguridad de GitHub confirmados por el propietario.
+
+> **Separación de autorización:** El cierre técnico y documental de F3 **no autoriza por sí mismo** la implementación de **F4**, ni el despliegue de servicios, ni la publicación de un catálogo ciudadano.
+
+### 7.4 Riesgos y pendientes conservados explícitamente
+
+1. **Mantenimiento CI (Node.js 20 en GitHub Actions):** advertencia de deprecación sobre `actions/checkout@v4` y `actions/setup-python@v5` observada en run `48377341003`; no constituye fallo ni bloqueo de F3 y se reserva a un bloque posterior de mantenimiento CI.
+2. **Provisión SQL `REVOKE` de rol DBA (F9):** los privilegios `REVOKE UPDATE, DELETE, TRUNCATE` en [postgis_extensions.sql](../../backend/apps/establishments/postgis_extensions.sql) permanecen reservados al aprovisionamiento de base de datos real en **F9**.
+3. **Límites territoriales IGN (F4):** la descarga, inspección y validación poligonal de `DISTRITOS_LIMITES.zip` (`ODC-By`) continúa diferida y pendiente como compuerta geográfica de **F4**.
+4. **Sin producto público ni catálogo ciudadano:** no existe frontend implementado, ni endpoints ciudadanos de catálogo, ni infraestructura desplegada.
+5. **Módulos pospuestos:** no iniciar OCR masivo (`DEC-06` pospuesta) ni el piloto de orientación antirrábica (pospuesto hasta validación sanitaria y legal).
+6. **Restricciones permanentes vigentes:** se mantienen intactas todas las salvaguardas legales, de privacidad (`Ley N.° 29733`, `D.L. N.° 822`), de trazabilidad, de prohibición de autopublicación y de exclusión de fuentes sin licencia verificada.
