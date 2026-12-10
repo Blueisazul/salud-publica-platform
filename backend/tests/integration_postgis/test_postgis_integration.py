@@ -403,12 +403,13 @@ with connection.cursor() as cur:
     assert cur.fetchone()[0] is True
 
 # 2. Intentar forzar DECLARADA_EN_PERU + is_mappable=True por SQL/QuerySet falla en PostgreSQL
-with transaction.atomic():
-    try:
+failed_decl = False
+try:
+    with transaction.atomic():
         GeographicLocation.objects.filter(pk=loc_decl.pk).update(is_mappable=True)
-        raise AssertionError('Debio fallar constraint/trigger en DECLARADA_EN_PERU')
-    except Exception:
-        pass
+except Exception:
+    failed_decl = True
+assert failed_decl is True, 'Debio fallar constraint/trigger en DECLARADA_EN_PERU'
 
 # 3. Verificacion manual via servicio editorial -> trigger puebla geom_point SRID 4326 con (X=lon, Y=lat)
 User = get_user_model()
@@ -444,7 +445,33 @@ with connection.cursor() as cur:
     assert abs(lat_y - (-12.0465)) < 1e-6
     assert valid is True
 
-# 4. Ocultar pin -> nueva fila con is_mappable=False limpia geom_point a NULL
+# 3b. Actualizar coordenadas elegibles sincroniza geom_point sin dejar geometria obsoleta
+GeographicLocation.objects.filter(pk=res_ver.location_id).update(
+    validated_lat=Decimal('-12.0555000'),
+    validated_lon=Decimal('-77.0555000'),
+)
+with connection.cursor() as cur:
+    cur.execute(
+        'SELECT ST_X(geom_point), ST_Y(geom_point) FROM establishments_geographiclocation WHERE id = %s',
+        [res_ver.location_id],
+    )
+    lon_x2, lat_y2 = cur.fetchone()
+    assert abs(lon_x2 - (-77.0555)) < 1e-6
+    assert abs(lat_y2 - (-12.0555)) < 1e-6
+
+# 3c. Coordenada invalida (0,0) o fuera de Peru con is_mappable=True falla transaccionalmente
+failed_oob = False
+try:
+    with transaction.atomic():
+        GeographicLocation.objects.filter(pk=res_ver.location_id).update(
+            validated_lat=Decimal('0.0000000'),
+            validated_lon=Decimal('0.0000000'),
+        )
+except Exception:
+    failed_oob = True
+assert failed_oob is True
+
+# 4. Ocultar pin -> nueva fila con is_mappable=False limpia geom_point a NULL; UPDATE a False tambien limpia
 hide_rev = Review.objects.create(
     reviewer_user=reviewer,
     entity_type='Establishment',
@@ -456,6 +483,11 @@ res_hide = ed_service.hide_location_pin(est, review=hide_rev, requested_by='ci-p
 assert res_hide.status == 'APPLIED'
 with connection.cursor() as cur:
     cur.execute("SELECT geom_point IS NULL FROM establishments_geographiclocation WHERE id = %s", [res_hide.location_id])
+    assert cur.fetchone()[0] is True
+
+GeographicLocation.objects.filter(pk=res_ver.location_id).update(is_mappable=False)
+with connection.cursor() as cur:
+    cur.execute("SELECT geom_point IS NULL FROM establishments_geographiclocation WHERE id = %s", [res_ver.location_id])
     assert cur.fetchone()[0] is True
 
 # 5. Verificar constraints espaciales y de dominio en pg_constraint
