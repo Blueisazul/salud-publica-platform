@@ -10,10 +10,18 @@ No se simula PostGIS sobre SQLite en pruebas locales no espaciales.
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
+
+PERU_LAT_MIN = Decimal("-18.5")
+PERU_LAT_MAX = Decimal("0.1")
+PERU_LON_MIN = Decimal("-81.5")
+PERU_LON_MAX = Decimal("-68.5")
 
 ubigeo_validator = RegexValidator(
     regex=r"^\d{2}(\d{2}(\d{2})?)?$",
@@ -68,6 +76,9 @@ class EstablishmentType(models.Model):
                 fields=["classification", "facility_type", "category_code"],
                 name="uq_establishment_type_combo",
             )
+        ]
+        indexes = [
+            models.Index(fields=["category_code"], name="idx_est_type_category"),
         ]
         verbose_name = "Tipo de establecimiento"
         verbose_name_plural = "Tipos de establecimiento"
@@ -205,6 +216,19 @@ class Establishment(models.Model):
 
     class Meta:
         ordering = ["cod_ipress"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(is_publicly_visible=False)
+                | (Q(operational_status="ACTIVO") & Q(editorial_status="PUBLICADO")),
+                name="ck_est_public_requires_active_and_published",
+            )
+        ]
+        indexes = [
+            models.Index(
+                fields=["is_publicly_visible", "operational_status", "editorial_status"],
+                name="idx_est_visibility_status",
+            )
+        ]
         verbose_name = "Establecimiento"
         verbose_name_plural = "Establecimientos"
 
@@ -258,6 +282,16 @@ class Address(models.Model):
 
     class Meta:
         ordering = ["-is_current", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["establishment"],
+                condition=Q(is_current=True),
+                name="uq_addr_one_current_per_establishment",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["ubigeo_raw"], name="idx_addr_ubigeo_raw"),
+        ]
         verbose_name = "Direccion"
         verbose_name_plural = "Direcciones"
 
@@ -289,12 +323,33 @@ class GeographicLocation(models.Model):
         APROXIMADA = "APROXIMADA", "Aproximada"
         NINGUNA = "NINGUNA", "Ninguna"
 
-    NON_MAPPABLE_STATES = {
-        ConfidenceState.SIN_COORDENADAS,
-        ConfidenceState.COORDENADA_INVALIDA,
-        ConfidenceState.FUERA_DE_PERU,
-        ConfidenceState.INCONSISTENCIA_TERRITORIAL,
-    }
+    # Politica de confianza vigente (ADR-04 + decision del propietario F4-02):
+    # DECLARADA_EN_PERU no se considera mapeable ni corroborada.
+    MAPPABLE_CONFIDENCE_STATES = frozenset(
+        {
+            ConfidenceState.VERIFICADA_MANUALMENTE,
+            ConfidenceState.COINCIDENTE_CON_DISTRITO,
+        }
+    )
+
+    SPATIAL_ERROR_STATES = frozenset(
+        {
+            ConfidenceState.SIN_COORDENADAS,
+            ConfidenceState.COORDENADA_INVALIDA,
+            ConfidenceState.FUERA_DE_PERU,
+            ConfidenceState.INCONSISTENCIA_TERRITORIAL,
+        }
+    )
+
+    NON_MAPPABLE_STATES = frozenset(
+        {
+            ConfidenceState.DECLARADA_EN_PERU,
+            ConfidenceState.SIN_COORDENADAS,
+            ConfidenceState.COORDENADA_INVALIDA,
+            ConfidenceState.FUERA_DE_PERU,
+            ConfidenceState.INCONSISTENCIA_TERRITORIAL,
+        }
+    )
 
     establishment = models.ForeignKey(
         Establishment,
@@ -323,6 +378,7 @@ class GeographicLocation(models.Model):
     )
     corroboration_source = models.CharField(max_length=128, blank=True)
     is_mappable = models.BooleanField(default=False)
+    is_current = models.BooleanField(default=True)
     captured_at = models.DateTimeField(default=timezone.now)
     last_verified_at = models.DateTimeField(null=True, blank=True)
     evidence = models.ForeignKey(
@@ -332,29 +388,148 @@ class GeographicLocation(models.Model):
     )
 
     class Meta:
-        ordering = ["-captured_at", "-id"]
+        ordering = ["-is_current", "-captured_at", "-id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(is_mappable=False)
+                | Q(
+                    confidence_state__in=[
+                        "VERIFICADA_MANUALMENTE",
+                        "COINCIDENTE_CON_DISTRITO",
+                    ]
+                ),
+                name="ck_geo_mappable_requires_corroborated_state",
+            ),
+            models.CheckConstraint(
+                condition=Q(is_mappable=False)
+                | (
+                    Q(validated_lat__isnull=False, validated_lon__isnull=False)
+                    | Q(raw_norte_lat__isnull=False, raw_este_lon__isnull=False)
+                ),
+                name="ck_geo_mappable_requires_coords",
+            ),
+            models.CheckConstraint(
+                condition=Q(is_mappable=False) | Q(crosses_ubigeo=False),
+                name="ck_geo_mappable_blocks_crosses_ubigeo",
+            ),
+            models.CheckConstraint(
+                condition=Q(validated_lat__isnull=True, validated_lon__isnull=True)
+                | Q(validated_lat__isnull=False, validated_lon__isnull=False),
+                name="ck_geo_validated_pair_complete",
+            ),
+            models.CheckConstraint(
+                condition=Q(validated_lat__isnull=True)
+                | (
+                    Q(validated_lat__gte=PERU_LAT_MIN)
+                    & Q(validated_lat__lte=PERU_LAT_MAX)
+                    & Q(validated_lon__gte=PERU_LON_MIN)
+                    & Q(validated_lon__lte=PERU_LON_MAX)
+                ),
+                name="ck_geo_validated_within_peru",
+            ),
+            models.UniqueConstraint(
+                fields=["establishment"],
+                condition=Q(is_current=True),
+                name="uq_geo_one_current_per_establishment",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["is_mappable", "confidence_state"], name="idx_geo_mappable_state"),
+            models.Index(fields=["cluster_id"], name="idx_geo_cluster_id"),
+            models.Index(fields=["establishment", "is_current"], name="idx_geo_est_current"),
+        ]
         verbose_name = "Ubicacion geografica"
         verbose_name_plural = "Ubicaciones geograficas"
 
+    @property
+    def effective_coordinates(self) -> tuple[Decimal, Decimal] | None:
+        """Retorna (lat, lon) elegibles para PostGIS/mapa, o None si no cumple politica."""
+        if not self.is_mappable or self.confidence_state not in self.MAPPABLE_CONFIDENCE_STATES:
+            return None
+        if self.crosses_ubigeo:
+            return None
+        if self.confidence_state == self.ConfidenceState.VERIFICADA_MANUALMENTE:
+            lat, lon = self.validated_lat, self.validated_lon
+        else:
+            lat = self.validated_lat if self.validated_lat is not None else self.raw_norte_lat
+            lon = self.validated_lon if self.validated_lon is not None else self.raw_este_lon
+        if lat is None or lon is None:
+            return None
+        if lat == Decimal("0") and lon == Decimal("0"):
+            return None
+        if not (PERU_LAT_MIN <= lat <= PERU_LAT_MAX and PERU_LON_MIN <= lon <= PERU_LON_MAX):
+            return None
+        return (lat, lon)
+
     def clean(self) -> None:
         super().clean()
-        if self.is_mappable:
-            if self.confidence_state in self.NON_MAPPABLE_STATES:
+
+        has_val_lat = self.validated_lat is not None
+        has_val_lon = self.validated_lon is not None
+        if has_val_lat != has_val_lon:
+            raise ValidationError(
+                {"validated_lat": "validated_lat y validated_lon deben definirse conjuntamente."}
+            )
+        if has_val_lat and has_val_lon:
+            if self.validated_lat == Decimal("0") and self.validated_lon == Decimal("0"):
                 raise ValidationError(
-                    {"is_mappable": f"Estado {self.confidence_state} no puede ser mapeable."}
+                    {"validated_lat": "Coordenadas validadas no pueden ser (0, 0)."}
                 )
-            has_validated = self.validated_lat is not None and self.validated_lon is not None
-            has_raw = self.raw_norte_lat is not None and self.raw_este_lon is not None
-            if not (has_validated or has_raw):
+            if not (
+                PERU_LAT_MIN <= self.validated_lat <= PERU_LAT_MAX
+                and PERU_LON_MIN <= self.validated_lon <= PERU_LON_MAX
+            ):
                 raise ValidationError(
-                    {"is_mappable": "No puede ser mapeable sin coordenadas validas o declaradas."}
+                    {
+                        "validated_lat": (
+                            "Coordenadas validadas fuera del bounding box de Peru "
+                            "(Lat [-18.5, 0.1], Lon [-81.5, -68.5])."
+                        )
+                    }
+                )
+
+        if self.confidence_state == self.ConfidenceState.VERIFICADA_MANUALMENTE:
+            if not (has_val_lat and has_val_lon):
+                raise ValidationError(
+                    {
+                        "validated_lat": (
+                            "VERIFICADA_MANUALMENTE exige validated_lat y validated_lon."
+                        )
+                    }
+                )
+            if self.last_verified_at is None:
+                raise ValidationError(
+                    {"last_verified_at": "VERIFICADA_MANUALMENTE exige last_verified_at."}
+                )
+
+        if self.is_mappable:
+            if self.confidence_state not in self.MAPPABLE_CONFIDENCE_STATES:
+                raise ValidationError(
+                    {
+                        "is_mappable": (
+                            f"Estado {self.confidence_state} no puede ser mapeable "
+                            "(solo VERIFICADA_MANUALMENTE o COINCIDENTE_CON_DISTRITO)."
+                        )
+                    }
                 )
             if self.crosses_ubigeo or (
                 self.cluster_size >= 3
                 and self.confidence_state != self.ConfidenceState.VERIFICADA_MANUALMENTE
             ):
                 raise ValidationError(
-                    {"is_mappable": "Cluster multi-UBIGEO o >=3 sin verificacion manual no puede ser mapeable."}
+                    {
+                        "is_mappable": (
+                            "Cluster multi-UBIGEO o >=3 sin verificacion manual no puede ser mapeable."
+                        )
+                    }
+                )
+            if self.effective_coordinates is None:
+                raise ValidationError(
+                    {
+                        "is_mappable": (
+                            "No puede ser mapeable sin coordenadas validas dentro del territorio peruano."
+                        )
+                    }
                 )
 
     def save(self, *args, **kwargs):

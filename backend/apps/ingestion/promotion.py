@@ -77,10 +77,13 @@ SPATIAL_REVIEW_WARNING_CODES: frozenset[str] = frozenset(
     {
         "SIN_COORDENADAS",
         "COORDENADA_INVALIDA",
+        "LOW_COORDINATE_PRECISION",
         "FUERA_DE_PERU",
+        "SUSPECTED_LAT_LON_SWAP",
         "INCONSISTENCIA_TERRITORIAL",
         "COORDINATE_CLUSTER_MULTI_UBIGEO",
         "COORDINATE_CLUSTER_SAME_UBIGEO",
+        "ANOMALOUS_DEPT_DISTANCE_GT_500KM",
     }
 )
 
@@ -459,8 +462,12 @@ class StagingPromotionService:
             prec_level = str(
                 coords.get("precision_level") or GeographicLocation.PrecisionLevel.NINGUNA
             )
+            cluster_id = str(coords.get("cluster_id") or "")[:64]
             cluster_size = int(coords.get("cluster_size") or 1)
             crosses_ubigeo = bool(coords.get("crosses_ubigeo", False))
+            dept_dist = _parse_decimal(coords.get("distance_to_declared_dept_km"))
+            if dept_dist is not None:
+                dept_dist = dept_dist.quantize(Decimal("0.01"))
         else:
             raw_lat = _parse_decimal(nd.get("norte_lat"))
             raw_lon = _parse_decimal(nd.get("este_lon"))
@@ -473,8 +480,10 @@ class StagingPromotionService:
             else:
                 conf_state = GeographicLocation.ConfidenceState.DECLARADA_EN_PERU
                 prec_level = GeographicLocation.PrecisionLevel.APROXIMADA
+            cluster_id = ""
             cluster_size = 1
             crosses_ubigeo = False
+            dept_dist = None
 
         if conf_state not in set(GeographicLocation.ConfidenceState.values):
             conf_state = GeographicLocation.ConfidenceState.SIN_COORDENADAS
@@ -537,8 +546,10 @@ class StagingPromotionService:
                 "raw_este_lon": raw_lon,
                 "confidence_state": conf_state,
                 "precision_level": prec_level,
+                "cluster_id": cluster_id,
                 "cluster_size": cluster_size,
                 "crosses_ubigeo": crosses_ubigeo,
+                "distance_to_declared_dept_km": dept_dist,
                 "validation_warnings": warnings,
             },
             "",
@@ -709,7 +720,7 @@ class StagingPromotionService:
 
         has_spatial_warnings = bool(
             set(payload["validation_warnings"]) & SPATIAL_REVIEW_WARNING_CODES
-        ) or payload["confidence_state"] in GeographicLocation.NON_MAPPABLE_STATES
+        ) or payload["confidence_state"] in GeographicLocation.SPATIAL_ERROR_STATES
         target_editorial = (
             Establishment.EditorialStatus.EN_REVISION_MANUAL
             if has_spatial_warnings
@@ -763,9 +774,12 @@ class StagingPromotionService:
                 validated_lon=None,
                 confidence_state=payload["confidence_state"],
                 precision_level=payload["precision_level"],
+                cluster_id=payload["cluster_id"],
                 cluster_size=payload["cluster_size"],
                 crosses_ubigeo=payload["crosses_ubigeo"],
+                distance_to_declared_dept_km=payload["distance_to_declared_dept_km"],
                 is_mappable=False,  # Limite estricto: promocion tecnica nunca activa pines
+                is_current=True,
                 captured_at=evidence.captured_at,
                 last_verified_at=None,
                 evidence=evidence,
@@ -987,6 +1001,7 @@ class StagingPromotionService:
                     ),
                 }
                 # Nuevo registro geografico registra raw_* entrante preservando intactos validated_*
+                existing.locations.filter(is_current=True).update(is_current=False)
                 new_geo = GeographicLocation.objects.create(
                     establishment=existing,
                     raw_norte_lat=payload["raw_norte_lat"],
@@ -1001,11 +1016,13 @@ class StagingPromotionService:
                     distance_to_declared_dept_km=latest_geo.distance_to_declared_dept_km,
                     corroboration_source=latest_geo.corroboration_source,
                     is_mappable=latest_geo.is_mappable,
+                    is_current=True,
                     captured_at=evidence.captured_at,
                     last_verified_at=latest_geo.last_verified_at,
                     evidence=evidence,
                 )
             else:
+                existing.locations.filter(is_current=True).update(is_current=False)
                 new_geo = GeographicLocation.objects.create(
                     establishment=existing,
                     raw_norte_lat=payload["raw_norte_lat"],
@@ -1014,9 +1031,12 @@ class StagingPromotionService:
                     validated_lon=None,
                     confidence_state=payload["confidence_state"],
                     precision_level=payload["precision_level"],
+                    cluster_id=payload["cluster_id"],
                     cluster_size=payload["cluster_size"],
                     crosses_ubigeo=payload["crosses_ubigeo"],
+                    distance_to_declared_dept_km=payload["distance_to_declared_dept_km"],
                     is_mappable=False,
+                    is_current=True,
                     captured_at=evidence.captured_at,
                     last_verified_at=None,
                     evidence=evidence,
@@ -1725,6 +1745,11 @@ class StagingPromotionService:
                 if prev_addr_id and (cur_addr is None or cur_addr.pk != prev_addr_id):
                     est.addresses.filter(is_current=True).update(is_current=False)
                     est.addresses.filter(pk=prev_addr_id).update(is_current=True)
+
+                prev_geo_id = before_promo.get("latest_geo_id")
+                if prev_geo_id and (cur_geo is None or cur_geo.pk != prev_geo_id):
+                    est.locations.filter(is_current=True).update(is_current=False)
+                    est.locations.filter(pk=prev_geo_id).update(is_current=True)
 
             after_revert = _establishment_snapshot(
                 est,

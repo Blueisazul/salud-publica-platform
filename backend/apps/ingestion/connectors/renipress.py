@@ -25,6 +25,7 @@ import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -32,6 +33,12 @@ from urllib.parse import urlparse
 from bs4 import BeautifulSoup
 from pydantic import ValidationError as PydanticValidationError
 
+from apps.validation.geo_quality import (
+    EXCESSIVE_OUT_OF_PERU_MIN_SAMPLES,
+    EXCESSIVE_OUT_OF_PERU_RATIO,
+    compute_cluster_id,
+    rounded_coordinate_key,
+)
 from apps.validation.schemas import RenipressEstablishmentRow
 
 from .base import (
@@ -898,15 +905,54 @@ class RenipressPndaConnector(SourceConnector):
 
             coords = normalized["coordinates"]
             if coords["confidence_state"] == "DECLARADA_EN_PERU":
-                coord_key = (str(coords["parsed_lat"]), str(coords["parsed_lon"]))
+                coord_key = rounded_coordinate_key(
+                    Decimal(coords["parsed_lat"]),
+                    Decimal(coords["parsed_lon"]),
+                )
                 coord_groups[coord_key].append(record)
 
-        # Deteccion determinista de clusteres de coordenadas identicas (ADR-04)
+        # Regla de lote: >5% de coordenadas parseables fuera del bbox de Peru bloquea el lote
+        parsed_coord_records = [
+            rec
+            for rec in result.valid_records
+            if rec.normalized_data["coordinates"].get("parsed_lat") is not None
+            and rec.normalized_data["coordinates"].get("parsed_lon") is not None
+            and rec.normalized_data["coordinates"]["confidence_state"] != "COORDENADA_INVALIDA"
+        ]
+        out_of_peru_records = [
+            rec
+            for rec in parsed_coord_records
+            if rec.normalized_data["coordinates"]["confidence_state"] == "FUERA_DE_PERU"
+        ]
+        if (
+            len(parsed_coord_records) >= EXCESSIVE_OUT_OF_PERU_MIN_SAMPLES
+            and (len(out_of_peru_records) / len(parsed_coord_records)) > EXCESSIVE_OUT_OF_PERU_RATIO
+        ):
+            pct = (len(out_of_peru_records) / len(parsed_coord_records)) * 100.0
+            result.errors_count += 1
+            result.issues.append(
+                ConnectorIssue(
+                    entity_type="IngestionRun",
+                    entity_id=artifact.metadata.resource_identifier,
+                    issue_code="EXCESSIVE_OUT_OF_PERU_COORDINATES",
+                    severity="CRITICA",
+                    description=(
+                        f"{len(out_of_peru_records)}/{len(parsed_coord_records)} ({pct:.2f}%) "
+                        f"coordenadas caen fuera del bounding box de Peru (>5%); posible "
+                        f"inversion masiva de columnas en el corte RENIPRESS."
+                    ),
+                    is_blocking_error=True,
+                )
+            )
+
+        # Deteccion determinista de clusteres de coordenadas redondeadas a 6 decimales (ADR-04 / F4-02)
         multi_ubigeo_clusters = 0
         same_ubigeo_clusters = 0
+        same_ubigeo_pair_diff_addr = 0
         for (lat_str, lon_str), members in coord_groups.items():
             if len(members) < 2:
                 continue
+            cluster_id = compute_cluster_id(lat_str, lon_str)
             distinct_ubigeos = {m.normalized_data["ubigeo"] for m in members}
             crosses_ubigeo = len(distinct_ubigeos) > 1
             if crosses_ubigeo:
@@ -914,6 +960,7 @@ class RenipressPndaConnector(SourceConnector):
                 for rec in members:
                     coords = rec.normalized_data["coordinates"]
                     coords["confidence_state"] = "INCONSISTENCIA_TERRITORIAL"
+                    coords["cluster_id"] = cluster_id
                     coords["crosses_ubigeo"] = True
                     coords["cluster_size"] = len(members)
                     coords["is_mappable"] = False
@@ -921,11 +968,11 @@ class RenipressPndaConnector(SourceConnector):
                 result.issues.append(
                     ConnectorIssue(
                         entity_type="GeographicLocation",
-                        entity_id=f"cluster:{lat_str},{lon_str}",
+                        entity_id=cluster_id,
                         issue_code="COORDINATE_CLUSTER_MULTI_UBIGEO",
                         severity="ALTA",
                         description=(
-                            f"Cluster espacial de {len(members)} IPRESS compartiendo "
+                            f"Cluster espacial {cluster_id} de {len(members)} IPRESS compartiendo "
                             f"({lat_str}, {lon_str}) en {len(distinct_ubigeos)} UBIGEOs distintos "
                             f"({sorted(distinct_ubigeos)[:5]}); marcado INCONSISTENCIA_TERRITORIAL."
                         ),
@@ -936,6 +983,7 @@ class RenipressPndaConnector(SourceConnector):
                 same_ubigeo_clusters += 1
                 for rec in members:
                     coords = rec.normalized_data["coordinates"]
+                    coords["cluster_id"] = cluster_id
                     coords["crosses_ubigeo"] = False
                     coords["cluster_size"] = len(members)
                     coords["is_mappable"] = False
@@ -943,17 +991,47 @@ class RenipressPndaConnector(SourceConnector):
                 result.issues.append(
                     ConnectorIssue(
                         entity_type="GeographicLocation",
-                        entity_id=f"cluster:{lat_str},{lon_str}",
+                        entity_id=cluster_id,
                         issue_code="COORDINATE_CLUSTER_SAME_UBIGEO",
                         severity="MEDIA",
                         description=(
-                            f"Cluster de {len(members)} IPRESS con coordenada identica "
+                            f"Cluster {cluster_id} de {len(members)} IPRESS con coordenada repetida "
                             f"({lat_str}, {lon_str}) en UBIGEO {next(iter(distinct_ubigeos))}; "
                             f"is_mappable=False hasta verificacion."
                         ),
                         is_blocking_error=False,
                     )
                 )
+            else:
+                # Par en el mismo UBIGEO: registrar cluster_id; advertir solo si difieren direcciones
+                for rec in members:
+                    coords = rec.normalized_data["coordinates"]
+                    coords["cluster_id"] = cluster_id
+                    coords["crosses_ubigeo"] = False
+                    coords["cluster_size"] = len(members)
+                    coords["is_mappable"] = False
+                distinct_addrs = {
+                    m.normalized_data.get("address_normalized", "").upper()
+                    for m in members
+                    if m.normalized_data.get("address_normalized", "").strip()
+                }
+                if len(distinct_addrs) > 1:
+                    same_ubigeo_pair_diff_addr += 1
+                    result.warnings_count += 1
+                    result.issues.append(
+                        ConnectorIssue(
+                            entity_type="GeographicLocation",
+                            entity_id=cluster_id,
+                            issue_code="DUPLICATE_COORDINATE_DIFFERENT_ADDRESS",
+                            severity="BAJA",
+                            description=(
+                                f"Par {cluster_id} de 2 IPRESS con coordenada repetida ({lat_str}, {lon_str}) "
+                                f"en UBIGEO {next(iter(distinct_ubigeos))} pero direcciones distintas "
+                                f"(no se asumen duplicados; requiere revision)."
+                            ),
+                            is_blocking_error=False,
+                        )
+                    )
 
         for rec in result.valid_records:
             spatial_counts[rec.normalized_data["coordinates"]["confidence_state"]] += 1
@@ -966,7 +1044,8 @@ class RenipressPndaConnector(SourceConnector):
             "placeholder_phone_count": placeholder_phone_count,
             "multi_ubigeo_clusters": multi_ubigeo_clusters,
             "same_ubigeo_clusters_ge3": same_ubigeo_clusters,
-            "ign_polygon_validation": "DEFERRED_TO_F4",
+            "same_ubigeo_pair_diff_addr": same_ubigeo_pair_diff_addr,
+            "ign_polygon_validation": "DEFERRED_TO_F4_03",
             "auto_published": False,
         }
         return result

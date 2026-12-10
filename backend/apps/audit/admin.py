@@ -14,9 +14,13 @@ class StrictlyReadOnlyGovernanceAdmin(admin.ModelAdmin):
     """
 
     actions = None
+    inlines = ()
 
     def get_actions(self, request, action_location=None):
         return {}
+
+    def get_inlines(self, request, obj=None):
+        return ()
 
     def get_readonly_fields(self, request, obj=None):
         return tuple(field.name for field in self.model._meta.fields)
@@ -33,6 +37,11 @@ class StrictlyReadOnlyGovernanceAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         raise PermissionDenied(
             f"{self.model.__name__} es solo lectura en Django Admin; escritura prohibida."
+        )
+
+    def save_related(self, request, form, formsets, change):
+        raise PermissionDenied(
+            f"{self.model.__name__} es solo lectura en Django Admin; modificacion de relaciones prohibida."
         )
 
     def delete_model(self, request, obj):

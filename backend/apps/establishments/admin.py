@@ -1,4 +1,21 @@
+"""Administracion endurecida en solo lectura para entidades del directorio (F4-02).
+
+Cierra el bypass detectado en F4-01:
+- Ningun usuario administrativo (ni superusuario) puede crear, editar, borrar ni
+  ejecutar acciones masivas sobre Establishment, GeographicLocation, Address,
+  AdministrativeArea, Organization o EstablishmentType desde Django Admin.
+- Toda promocion Capa 1 -> Capa 2 debe pasar por `StagingPromotionService`.
+- Toda verificacion geografica o transicion editorial Capa 2 -> Capa 3 debe pasar
+  por `EstablishmentEditorialService` con `Review` humana y `AuditEvent`.
+- Se conserva la lectura administrativa (`has_view_permission`) respetando
+  permisos minimos de Django (`view_<model>`).
+"""
+
+from __future__ import annotations
+
 from django.contrib import admin
+
+from apps.audit.admin import StrictlyReadOnlyGovernanceAdmin
 
 from .models import (
     Address,
@@ -9,9 +26,76 @@ from .models import (
     Organization,
 )
 
-admin.site.register(Organization)
-admin.site.register(EstablishmentType)
-admin.site.register(AdministrativeArea)
-admin.site.register(Establishment)
-admin.site.register(Address)
-admin.site.register(GeographicLocation)
+
+@admin.register(Organization)
+class OrganizationAdmin(StrictlyReadOnlyGovernanceAdmin):
+    list_display = ("id", "name", "short_name", "sector_type", "level")
+    list_filter = ("sector_type", "level")
+    search_fields = ("name", "short_name")
+
+
+@admin.register(EstablishmentType)
+class EstablishmentTypeAdmin(StrictlyReadOnlyGovernanceAdmin):
+    list_display = ("id", "category_code", "facility_type", "classification")
+    list_filter = ("category_code",)
+    search_fields = ("classification", "facility_type", "category_code")
+
+
+@admin.register(AdministrativeArea)
+class AdministrativeAreaAdmin(StrictlyReadOnlyGovernanceAdmin):
+    list_display = ("ubigeo_code", "level", "name", "parent", "geometry_source")
+    list_filter = ("level", "geometry_source")
+    search_fields = ("ubigeo_code", "name")
+
+
+@admin.register(Establishment)
+class EstablishmentAdmin(StrictlyReadOnlyGovernanceAdmin):
+    list_display = (
+        "cod_ipress",
+        "name",
+        "operational_status",
+        "editorial_status",
+        "is_publicly_visible",
+        "organization",
+        "last_verified_at",
+    )
+    list_filter = ("operational_status", "editorial_status", "is_publicly_visible", "source")
+    search_fields = ("cod_ipress", "name", "origin_identifier")
+
+
+@admin.register(Address)
+class AddressAdmin(StrictlyReadOnlyGovernanceAdmin):
+    list_display = (
+        "id",
+        "establishment",
+        "ubigeo_raw",
+        "district_raw",
+        "is_current",
+        "administrative_area",
+    )
+    list_filter = ("is_current", "department_raw")
+    search_fields = ("establishment__cod_ipress", "ubigeo_raw", "address_normalized", "address_raw")
+
+
+@admin.register(GeographicLocation)
+class GeographicLocationAdmin(StrictlyReadOnlyGovernanceAdmin):
+    list_display = (
+        "id",
+        "establishment",
+        "confidence_state",
+        "precision_level",
+        "is_mappable",
+        "is_current",
+        "cluster_id",
+        "cluster_size",
+        "crosses_ubigeo",
+        "last_verified_at",
+    )
+    list_filter = (
+        "confidence_state",
+        "precision_level",
+        "is_mappable",
+        "is_current",
+        "crosses_ubigeo",
+    )
+    search_fields = ("establishment__cod_ipress", "cluster_id", "corroboration_source")

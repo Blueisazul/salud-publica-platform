@@ -152,3 +152,6 @@ SANVIA_CONNECTOR_USER_AGENT = os.environ.get(
     "SANVIA-Bot/0.1 (+https://github.com/Blueisazul/salud-publica-platform)",
 )
 SANVIA_ADMIN_URL = os.environ.get("SANVIA_ADMIN_URL", "admin/")
+
+# Compuerta estricta de publicacion ciudadana (F4-02: obligatoriamente False)
+SANVIA_PUBLIC_CATALOG_ENABLED = False

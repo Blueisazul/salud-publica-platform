@@ -195,6 +195,7 @@ def test_postgresql_ddl_indexes_and_audit_event_db_immutability():
                 WHERE indexname IN (
                     'idx_admin_area_geom_gist',
                     'idx_geo_location_point_gist',
+                    'idx_geo_location_mappable_current_gist',
                     'idx_establishment_name_fts',
                     'idx_establishment_name_trgm',
                     'idx_document_fts',
@@ -204,7 +205,7 @@ def test_postgresql_ddl_indexes_and_audit_event_db_immutability():
                 """
             )
             found = {row[0] for row in cur.fetchall()}
-            assert len(found) == 7
+            assert len(found) == 8
 
             cur.execute(
                 """
@@ -313,3 +314,210 @@ print('DJANGO_ORM_POSTGRESQL_OK')
     )
     assert proc.returncode == 0, f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
     assert "DJANGO_ORM_POSTGRESQL_OK" in proc.stdout
+
+
+def test_postgis_geom_point_sync_trigger_srid_constraints_and_invalidation():
+    """Valida en PostgreSQL + PostGIS reales la sincronizacion de geom_point, SRID 4326,
+    orden (lon, lat), bloqueo de DECLARADA_EN_PERU, limpieza al ocultar pin y CheckConstraints.
+    """
+    url = _require_url()
+    script = """
+import os, sys, uuid
+from decimal import Decimal
+from pathlib import Path
+
+sys.path.insert(0, str(Path('backend').resolve()))
+os.environ['DJANGO_SETTINGS_MODULE'] = 'config.settings.local'
+os.environ['SANVIA_DB_ENGINE'] = 'postgresql'
+
+import django
+django.setup()
+
+from django.contrib.auth import get_user_model
+from django.db import IntegrityError, connection, transaction
+from django.utils import timezone
+
+from apps.establishments.editorial import EstablishmentEditorialService
+from apps.establishments.models import (
+    Establishment,
+    EstablishmentType,
+    GeographicLocation,
+    Organization,
+)
+from apps.ingestion.models import Evidence, IngestionRun
+from apps.sources.models import Source, SourceResource
+from apps.validation.models import Review
+
+assert connection.vendor == 'postgresql'
+
+suffix = uuid.uuid4().hex[:6]
+cod_ipress = f"98{int(suffix, 16) % 1000000:06d}"
+
+src = Source.objects.create(
+    code=f'CI-GEO-{suffix}',
+    name=f'Fuente Geo CI {suffix}',
+    institution='MINSA',
+    license_type=Source.LicenseType.ODC_BY,
+    redistribution_allowed=True,
+)
+res = SourceResource.objects.create(
+    source=src,
+    resource_identifier=f'geo-res-{suffix}',
+    canonical_url=f'https://example.invalid/geo-{suffix}.csv',
+    format=SourceResource.Format.CSV,
+)
+run = IngestionRun.objects.create(source_resource=res, extraction_method='CI_TEST')
+ev = Evidence.objects.create(
+    ingestion_run=run,
+    external_record_id=cod_ipress,
+    source_url=res.canonical_url,
+    payload_sha256='f' * 64,
+)
+org = Organization.objects.create(name=f'ORG CI {suffix}', sector_type=Organization.SectorType.PUBLICO)
+et = EstablishmentType.objects.create(classification=f'CS {suffix}', facility_type='T', category_code='I-3')
+est = Establishment.objects.create(
+    source=src,
+    origin_identifier=cod_ipress,
+    cod_ipress=cod_ipress,
+    name=f'ESTABLECIMIENTO POSTGIS {suffix}',
+    establishment_type=et,
+    organization=org,
+    editorial_status=Establishment.EditorialStatus.VALIDADO_TECNICAMENTE,
+    is_publicly_visible=False,
+    primary_evidence=ev,
+)
+
+# 1. DECLARADA_EN_PERU con is_mappable=False -> geom_point DEBE ser NULL
+loc_decl = GeographicLocation.objects.create(
+    establishment=est,
+    raw_norte_lat=Decimal('-12.0463740'),
+    raw_este_lon=Decimal('-77.0427930'),
+    confidence_state=GeographicLocation.ConfidenceState.DECLARADA_EN_PERU,
+    precision_level=GeographicLocation.PrecisionLevel.APROXIMADA,
+    is_mappable=False,
+    is_current=True,
+    evidence=ev,
+)
+with connection.cursor() as cur:
+    cur.execute("SELECT geom_point IS NULL FROM establishments_geographiclocation WHERE id = %s", [loc_decl.pk])
+    assert cur.fetchone()[0] is True
+
+# 2. Intentar forzar DECLARADA_EN_PERU + is_mappable=True por SQL/QuerySet falla en PostgreSQL
+failed_decl = False
+try:
+    with transaction.atomic():
+        GeographicLocation.objects.filter(pk=loc_decl.pk).update(is_mappable=True)
+except Exception:
+    failed_decl = True
+assert failed_decl is True, 'Debio fallar constraint/trigger en DECLARADA_EN_PERU'
+
+# 3. Verificacion manual via servicio editorial -> trigger puebla geom_point SRID 4326 con (X=lon, Y=lat)
+User = get_user_model()
+reviewer = User.objects.create_user(username=f'rev_{suffix}', password='test-password-only', is_staff=True)
+geo_rev = Review.objects.create(
+    reviewer_user=reviewer,
+    entity_type='Establishment',
+    entity_id=est.cod_ipress,
+    action=Review.Action.CORREGIR_COORDENADA,
+    rationale='Verificacion CI PostGIS',
+)
+ed_service = EstablishmentEditorialService()
+res_ver = ed_service.verify_location_manually(
+    est,
+    validated_lat=Decimal('-12.0465000'),
+    validated_lon=Decimal('-77.0429000'),
+    corroboration_source='CI_POSTGIS_VERIFY',
+    review=geo_rev,
+    requested_by='ci-postgis',
+)
+assert res_ver.status == 'APPLIED'
+with connection.cursor() as cur:
+    cur.execute(
+        '''
+        SELECT ST_SRID(geom_point), ST_X(geom_point), ST_Y(geom_point), ST_IsValid(geom_point)
+        FROM establishments_geographiclocation WHERE id = %s
+        ''',
+        [res_ver.location_id],
+    )
+    srid, lon_x, lat_y, valid = cur.fetchone()
+    assert srid == 4326
+    assert abs(lon_x - (-77.0429)) < 1e-6
+    assert abs(lat_y - (-12.0465)) < 1e-6
+    assert valid is True
+
+# 3b. Actualizar coordenadas elegibles sincroniza geom_point sin dejar geometria obsoleta
+GeographicLocation.objects.filter(pk=res_ver.location_id).update(
+    validated_lat=Decimal('-12.0555000'),
+    validated_lon=Decimal('-77.0555000'),
+)
+with connection.cursor() as cur:
+    cur.execute(
+        'SELECT ST_X(geom_point), ST_Y(geom_point) FROM establishments_geographiclocation WHERE id = %s',
+        [res_ver.location_id],
+    )
+    lon_x2, lat_y2 = cur.fetchone()
+    assert abs(lon_x2 - (-77.0555)) < 1e-6
+    assert abs(lat_y2 - (-12.0555)) < 1e-6
+
+# 3c. Coordenada invalida (0,0) o fuera de Peru con is_mappable=True falla transaccionalmente
+failed_oob = False
+try:
+    with transaction.atomic():
+        GeographicLocation.objects.filter(pk=res_ver.location_id).update(
+            validated_lat=Decimal('0.0000000'),
+            validated_lon=Decimal('0.0000000'),
+        )
+except Exception:
+    failed_oob = True
+assert failed_oob is True
+
+# 4. Ocultar pin -> nueva fila con is_mappable=False limpia geom_point a NULL; UPDATE a False tambien limpia
+hide_rev = Review.objects.create(
+    reviewer_user=reviewer,
+    entity_type='Establishment',
+    entity_id=est.cod_ipress,
+    action=Review.Action.OCULTAR_PIN,
+    rationale='Ocultar pin CI PostGIS',
+)
+res_hide = ed_service.hide_location_pin(est, review=hide_rev, requested_by='ci-postgis')
+assert res_hide.status == 'APPLIED'
+with connection.cursor() as cur:
+    cur.execute("SELECT geom_point IS NULL FROM establishments_geographiclocation WHERE id = %s", [res_hide.location_id])
+    assert cur.fetchone()[0] is True
+
+GeographicLocation.objects.filter(pk=res_ver.location_id).update(is_mappable=False)
+with connection.cursor() as cur:
+    cur.execute("SELECT geom_point IS NULL FROM establishments_geographiclocation WHERE id = %s", [res_ver.location_id])
+    assert cur.fetchone()[0] is True
+
+# 5. Verificar constraints espaciales y de dominio en pg_constraint
+with connection.cursor() as cur:
+    cur.execute(
+        '''
+        SELECT conname FROM pg_constraint
+        WHERE conname IN (
+            'chk_geo_geom_point_srid_4326',
+            'chk_geo_geom_point_mappable_coherence',
+            'ck_geo_mappable_requires_corroborated_state',
+            'ck_est_public_requires_active_and_published'
+        );
+        '''
+    )
+    cons = {r[0] for r in cur.fetchall()}
+    assert len(cons) == 4
+
+print('POSTGIS_GEOM_SYNC_OK')
+"""
+    env = os.environ.copy()
+    env["SANVIA_POSTGIS_DATABASE_URL"] = url
+    env["SANVIA_DB_ENGINE"] = "postgresql"
+    proc = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=str(REPO_ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert proc.returncode == 0, f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    assert "POSTGIS_GEOM_SYNC_OK" in proc.stdout

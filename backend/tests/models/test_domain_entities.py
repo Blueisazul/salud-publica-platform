@@ -138,10 +138,10 @@ def test_all_17_entities_relational_lineage_and_constraints():
         raw_este_lon=Decimal("-77.0427930"),
         confidence_state=GeographicLocation.ConfidenceState.DECLARADA_EN_PERU,
         precision_level=GeographicLocation.PrecisionLevel.APROXIMADA,
-        is_mappable=True,
+        is_mappable=False,
         evidence=evidence,
     )
-    assert geo.is_mappable is True
+    assert geo.is_mappable is False
 
     doc_old = Document.objects.create(
         organization=org,
@@ -281,10 +281,21 @@ def test_geographic_location_blocks_mappable_for_invalid_or_cluster_states():
             evidence=ev,
         )
 
+    # Politica F4-02: DECLARADA_EN_PERU nunca es mapeable aunque tenga coordenadas en Peru
     with pytest.raises(ValidationError):
         GeographicLocation.objects.create(
             establishment=est,
+            raw_norte_lat=Decimal("-12.0463740"),
+            raw_este_lon=Decimal("-77.0427930"),
             confidence_state=GeographicLocation.ConfidenceState.DECLARADA_EN_PERU,
+            is_mappable=True,
+            evidence=ev,
+        )
+
+    with pytest.raises(ValidationError):
+        GeographicLocation.objects.create(
+            establishment=est,
+            confidence_state=GeographicLocation.ConfidenceState.COINCIDENTE_CON_DISTRITO,
             cluster_size=5,
             crosses_ubigeo=True,
             is_mappable=True,

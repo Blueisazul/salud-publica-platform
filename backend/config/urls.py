@@ -24,7 +24,7 @@ class HealthCheckView(APIView):
                 "service": "sanvia-backend",
                 "phase": "F3",
                 "status": "ok",
-                "public_catalog_enabled": False,
+                "public_catalog_enabled": bool(settings.SANVIA_PUBLIC_CATALOG_ENABLED),
             }
         )
 
