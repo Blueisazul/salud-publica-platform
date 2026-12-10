@@ -306,3 +306,16 @@ Para poder cerrar F4 en el futuro se proponen los siguientes criterios verificab
 
 - **Pruebas locales ejecutadas tras `F4-02`:** `manage.py check` (`0` issues), `makemigrations --check --dry-run` (`No changes detected`), `pip check` (`0` errores, `0` dependencias nuevas) y `pytest` (**`63 passed, 0 failed, 7 skipped, 0 warnings`** — `5` `@pytest.mark.postgis` pendientes de CI real + `2` `@pytest.mark.live_source` opt-in).
 - **Reservado a `F4-03`:** (1) validación en CI PostgreSQL 17 + PostGIS 3.5 de la rama `feat/f4-02-geospatial-hardening` al autorizarse su push/PR, (2) compuerta IGN (`DISTRITOS_LIMITES.zip` + auditoría de 9 puntos + `ST_Contains`), y (3) diseño/implementación controlada de la API de solo lectura `/api/v1/establishments*` con *throttling* y lista blanca de campos.
+
+---
+
+## 19. Addendum — Integración PR `#3` y Cierre Verificado `F4-02-CIERRE` (`2026-12-10`)
+
+*(Conservando la cronología del corte `2026-12-09` de la Sección 18)*:
+
+- **Integración verificada en `origin/main`:** [PR `#3`](https://github.com/Blueisazul/salud-publica-platform/pull/3) (`feat/f4-02-geospatial-hardening` → `main`) fue fusionado el `2026-12-10T14:58:13Z` mediante el merge commit `294772a3ef8cd4afb240fc1e4b1d6f588ed3528c` (head `88582b1be414809417d20e22f89ec50932e00b55`, `4` commits, `23` archivos).
+- **Ejecuciones CI PostgreSQL `17.5` + PostGIS `3.5` verificadas (API + [`LOGS-F4`](https://blueisazul.github.io/publidoc/d/dfbf9c3a-d074-4613-adf9-41e96820e8df/raw.md)):**
+  - Pre-merge (`pull_request` sobre `88582b1`): Run [`48568001696`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48568001696) / Job `149227985178`, `completed / success` (`47 s`, `15/15` pasos `success`).
+  - Post-merge (`push` en `main` sobre `294772a`): Run [`48574327731`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48574327731) / Job [`149250619690`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48574327731/job/149250619690), `completed / success` (`50 s`, `15/15` pasos `success`): `PostgreSQL 17.5`, `Python 3.13.18`, `27/27` migraciones `OK` (incl. `establishments.0003`), `postgis_extensions.sql` aplicado, Step 10 (`63 passed, 2 skipped, 5 deselected in 2.87s`) y Step 11 (`5 passed, 65 deselected in 1.88s`, las `5` pruebas `@pytest.mark.postgis` verificadas individualmente `PASSED`).
+- **Estado formal de `F4-02` / `F4-02-CIERRE`:** **`COMPLETADA Y VERIFICADA`** — ver informe completo [F4-02-CIERRE-AUDIT.md](./F4-02-CIERRE-AUDIT.md) (promovido desde el corte inicial `PARCIAL` tras auditar el log íntegro `LOGS-F4`).
+- **Estado de fase F4 y continuidad:** **F4 permanece `PARCIAL`** y **`F4-03` permanece sin iniciar**, condicionada al respaldo documental autorizado y a la autorización expresa de la compuerta territorial IGN (`DISTRITOS_LIMITES.zip`). Permanecen vigentes `SANVIA_PUBLIC_CATALOG_ENABLED = False` y `DECLARADA_EN_PERU` no mapeable.
