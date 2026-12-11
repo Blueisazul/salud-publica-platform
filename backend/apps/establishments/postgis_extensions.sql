@@ -98,9 +98,24 @@ CREATE TRIGGER trg_geo_location_sync_geom_point
     FOR EACH ROW
     EXECUTE FUNCTION sanvia_sync_geographic_location_geom_point();
 
--- Restricciones espaciales en PostgreSQL sobre geom_point (idempotentes)
+-- Restricciones espaciales en PostgreSQL sobre geom_multipolygon y geom_point (idempotentes)
 DO $$
 BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'chk_admin_area_geom_srid_4326'
+    ) THEN
+        ALTER TABLE establishments_administrativearea
+            ADD CONSTRAINT chk_admin_area_geom_srid_4326
+            CHECK (
+                geom_multipolygon IS NULL
+                OR (
+                    ST_SRID(geom_multipolygon) = 4326
+                    AND ST_IsValid(geom_multipolygon)
+                    AND NOT ST_IsEmpty(geom_multipolygon)
+                )
+            );
+    END IF;
+
     IF NOT EXISTS (
         SELECT 1 FROM pg_constraint WHERE conname = 'chk_geo_geom_point_srid_4326'
     ) THEN

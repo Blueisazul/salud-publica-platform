@@ -116,9 +116,17 @@ class AdministrativeArea(models.Model):
     )
     geometry_source = models.CharField(max_length=128, blank=True)
     geometry_version_date = models.DateField(null=True, blank=True)
+    geometry_sha256 = models.CharField(max_length=64, blank=True, default="")
+    geometry_license = models.CharField(max_length=128, blank=True, default="")
+    geometry_source_url = models.URLField(max_length=1000, blank=True, default="")
+    geometry_srid = models.PositiveIntegerField(null=True, blank=True)
+    geometry_is_valid = models.BooleanField(null=True, blank=True)
 
     class Meta:
         ordering = ["ubigeo_code"]
+        indexes = [
+            models.Index(fields=["level", "geometry_is_valid"], name="idx_admin_area_level_valid"),
+        ]
         verbose_name = "Area administrativa (UBIGEO)"
         verbose_name_plural = "Areas administrativas (UBIGEO)"
 
@@ -323,6 +331,15 @@ class GeographicLocation(models.Model):
         APROXIMADA = "APROXIMADA", "Aproximada"
         NINGUNA = "NINGUNA", "Ninguna"
 
+    class CorroborationResult(models.TextChoices):
+        NOT_EVALUATED = "NOT_EVALUATED", "No evaluada"
+        MATCH = "MATCH", "Coincide dentro del distrito declarado (ST_Contains)"
+        BOUNDARY_MATCH = "BOUNDARY_MATCH", "Coincide sobre el borde del distrito (ST_Covers)"
+        MISMATCH_OTHER_DISTRICT = "MISMATCH_OTHER_DISTRICT", "Punto cae en otro distrito"
+        MISMATCH_OUTSIDE_ALL = "MISMATCH_OUTSIDE_ALL", "Punto fuera de todos los poligonos"
+        NO_COVERAGE = "NO_COVERAGE", "UBIGEO declarado sin cobertura poligonal"
+        INVALID_COORDS = "INVALID_COORDS", "Coordenadas no elegibles para corroboracion"
+
     # Politica de confianza vigente (ADR-04 + decision del propietario F4-02):
     # DECLARADA_EN_PERU no se considera mapeable ni corroborada.
     MAPPABLE_CONFIDENCE_STATES = frozenset(
@@ -377,6 +394,16 @@ class GeographicLocation(models.Model):
         max_digits=8, decimal_places=2, null=True, blank=True
     )
     corroboration_source = models.CharField(max_length=128, blank=True)
+    corroboration_polygon_version = models.CharField(max_length=64, blank=True, default="")
+    corroboration_declared_ubigeo = models.CharField(max_length=6, blank=True, default="")
+    corroboration_matched_ubigeo = models.CharField(max_length=6, blank=True, default="")
+    corroboration_method = models.CharField(max_length=32, blank=True, default="")
+    corroboration_result = models.CharField(
+        max_length=32,
+        choices=CorroborationResult.choices,
+        default=CorroborationResult.NOT_EVALUATED,
+    )
+    corroboration_checked_at = models.DateTimeField(null=True, blank=True)
     is_mappable = models.BooleanField(default=False)
     is_current = models.BooleanField(default=True)
     captured_at = models.DateTimeField(default=timezone.now)
@@ -437,6 +464,7 @@ class GeographicLocation(models.Model):
             models.Index(fields=["is_mappable", "confidence_state"], name="idx_geo_mappable_state"),
             models.Index(fields=["cluster_id"], name="idx_geo_cluster_id"),
             models.Index(fields=["establishment", "is_current"], name="idx_geo_est_current"),
+            models.Index(fields=["corroboration_result"], name="idx_geo_corroboration_res"),
         ]
         verbose_name = "Ubicacion geografica"
         verbose_name_plural = "Ubicaciones geograficas"
