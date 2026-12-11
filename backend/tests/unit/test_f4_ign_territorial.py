@@ -267,3 +267,25 @@ def test_territorial_services_refuse_sqlite_and_never_simulate_postgis():
         corroborator.corroborate_location(GeographicLocation())
 
     assert AdministrativeArea.objects.count() == 0
+
+
+@pytest.mark.unit
+def test_migration_0004_is_strictly_additive_and_depends_on_0003():
+    """Verifica estructuralmente que la migracion 0004 es aditiva y reversible."""
+    import importlib
+
+    from django.db import migrations
+
+    mod = importlib.import_module(
+        "apps.establishments.migrations.0004_territorial_provenance_and_corroboration"
+    )
+    mig_cls = mod.Migration
+    assert ("establishments", "0003_geographic_hardening_constraints_and_indexes") in mig_cls.dependencies
+    assert ("ingestion", "0002_evidence_factual_metadata_json") in mig_cls.dependencies
+
+    add_fields = [op for op in mig_cls.operations if isinstance(op, migrations.AddField)]
+    add_indexes = [op for op in mig_cls.operations if isinstance(op, migrations.AddIndex)]
+    assert len(add_fields) == 11
+    assert len(add_indexes) == 2
+    assert len(mig_cls.operations) == len(add_fields) + len(add_indexes)
+

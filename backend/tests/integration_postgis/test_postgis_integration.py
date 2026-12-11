@@ -882,3 +882,140 @@ print('POSTGIS_CORROBORATION_OK')
     )
     assert proc.returncode == 0, f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
     assert "POSTGIS_CORROBORATION_OK" in proc.stdout
+
+
+def test_postgis_migration_0004_forward_reverse_and_reapply():
+    """Valida en una base PostgreSQL 17 + PostGIS 3.5 desechable dedicada el ciclo completo
+    de la migracion establishments.0004 (Etapa C F4-03):
+    1. Estado inicial 0003 + postgis_extensions.sql.
+    2. Aplicacion 0003 -> 0004.
+    3. Verificacion de las 11 columnas, 2 indices, geometrias, constraints y triggers.
+    4. Reversion 0004 -> 0003.
+    5. Comprobacion de eliminacion limpia de artefactos 0004 preservando 0003 y PostGIS.
+    6. Reaplicacion 0003 -> 0004 y verificacion final.
+    """
+    import uuid
+    from urllib.parse import urlsplit, urlunsplit
+
+    url = _require_url()
+    psycopg = pytest.importorskip("psycopg")
+
+    parts = urlsplit(url)
+    temp_db = f"sanvia_ci_mig_{uuid.uuid4().hex[:8]}"
+    admin_url = urlunsplit((parts.scheme, parts.netloc, "/postgres", parts.query, parts.fragment))
+    temp_url = urlunsplit((parts.scheme, parts.netloc, f"/{temp_db}", parts.query, parts.fragment))
+
+    env = os.environ.copy()
+    env["DJANGO_SETTINGS_MODULE"] = "config.settings.local"
+    env["SANVIA_DB_ENGINE"] = "postgresql"
+    env["SANVIA_POSTGIS_DATABASE_URL"] = temp_url
+
+    def _run_manage(*args: str) -> None:
+        proc = subprocess.run(
+            [sys.executable, "backend/manage.py", *args],
+            cwd=str(REPO_ROOT),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        assert proc.returncode == 0, (
+            f"manage.py {' '.join(args)} fallo:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+        )
+
+    expected_admin_cols = {
+        "geometry_is_valid",
+        "geometry_license",
+        "geometry_sha256",
+        "geometry_source_url",
+        "geometry_srid",
+    }
+    expected_geo_cols = {
+        "corroboration_checked_at",
+        "corroboration_declared_ubigeo",
+        "corroboration_matched_ubigeo",
+        "corroboration_method",
+        "corroboration_polygon_version",
+        "corroboration_result",
+    }
+    expected_0004_indexes = {"idx_admin_area_level_valid", "idx_geo_corroboration_res"}
+
+    with psycopg.connect(admin_url, autocommit=True) as admin_conn:
+        admin_conn.execute(f'CREATE DATABASE "{temp_db}";')
+
+    try:
+        # 1. Llevar la BD desechable exactamente al estado 0003 + resto de apps + PostGIS DDL
+        for app_label in ("contenttypes", "auth", "admin", "sessions", "sources", "ingestion", "documents", "validation", "audit"):
+            _run_manage("migrate", app_label, "--no-input")
+        _run_manage("migrate", "establishments", "0003", "--no-input")
+
+        ddl_sql = POSTGIS_SQL_PATH.read_text(encoding="utf-8")
+        with psycopg.connect(temp_url, autocommit=True) as conn:
+            conn.execute(ddl_sql)
+
+        def _inspect_schema() -> tuple[set[str], set[str], set[str], set[str], set[str]]:
+            with psycopg.connect(temp_url) as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT column_name FROM information_schema.columns WHERE table_name = 'establishments_administrativearea';"
+                    )
+                    admin_cols = {r[0] for r in cur.fetchall()}
+                    cur.execute(
+                        "SELECT column_name FROM information_schema.columns WHERE table_name = 'establishments_geographiclocation';"
+                    )
+                    geo_cols = {r[0] for r in cur.fetchall()}
+                    cur.execute(
+                        "SELECT indexname FROM pg_indexes WHERE tablename IN ('establishments_administrativearea', 'establishments_geographiclocation');"
+                    )
+                    idxs = {r[0] for r in cur.fetchall()}
+                    cur.execute(
+                        "SELECT conname FROM pg_constraint WHERE conname IN ('chk_admin_area_geom_srid_4326', 'chk_geo_geom_point_srid_4326', 'chk_geo_geom_point_mappable_coherence');"
+                    )
+                    cons = {r[0] for r in cur.fetchall()}
+                    cur.execute(
+                        "SELECT tgname FROM pg_trigger WHERE tgname IN ('trg_geo_location_sync_geom_point', 'trg_audit_event_append_only') AND NOT tgisinternal;"
+                    )
+                    trgs = {r[0] for r in cur.fetchall()}
+            return admin_cols, geo_cols, idxs, cons, trgs
+
+        # Verificar estado inicial 0003
+        a0, g0, i0, c0, t0 = _inspect_schema()
+        assert expected_admin_cols.isdisjoint(a0)
+        assert expected_geo_cols.isdisjoint(g0)
+        assert expected_0004_indexes.isdisjoint(i0)
+        assert "geom_multipolygon" in a0 and "geom_point" in g0
+        assert len(c0) == 3 and len(t0) == 2
+
+        # 2 & 3. Aplicar 0004 y verificar columnas, indices, geometrias, constraints y triggers
+        _run_manage("migrate", "establishments", "0004", "--no-input")
+        a1, g1, i1, c1, t1 = _inspect_schema()
+        assert expected_admin_cols.issubset(a1)
+        assert expected_geo_cols.issubset(g1)
+        assert expected_0004_indexes.issubset(i1)
+        assert "geom_multipolygon" in a1 and "geom_point" in g1
+        assert len(c1) == 3 and len(t1) == 2
+
+        # 4 & 5. Revertir 0004 -> 0003 y verificar limpieza sin danar PostGIS ni 0003
+        _run_manage("migrate", "establishments", "0003", "--no-input")
+        a2, g2, i2, c2, t2 = _inspect_schema()
+        assert expected_admin_cols.isdisjoint(a2)
+        assert expected_geo_cols.isdisjoint(g2)
+        assert expected_0004_indexes.isdisjoint(i2)
+        assert "geom_multipolygon" in a2 and "geom_point" in g2
+        assert len(c2) == 3 and len(t2) == 2
+
+        # 6 & 7. Reaplicar 0004 y verificar estado final
+        _run_manage("migrate", "establishments", "0004", "--no-input")
+        a3, g3, i3, c3, t3 = _inspect_schema()
+        assert expected_admin_cols.issubset(a3)
+        assert expected_geo_cols.issubset(g3)
+        assert expected_0004_indexes.issubset(i3)
+        assert "geom_multipolygon" in a3 and "geom_point" in g3
+        assert len(c3) == 3 and len(t3) == 2
+    finally:
+        with psycopg.connect(admin_url, autocommit=True) as admin_conn:
+            admin_conn.execute(
+                "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid();",
+                [temp_db],
+            )
+            admin_conn.execute(f'DROP DATABASE IF EXISTS "{temp_db}";')

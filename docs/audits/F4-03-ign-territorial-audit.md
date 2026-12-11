@@ -5,7 +5,7 @@
 - **Bloque:** `F4-03` — Auditoría de los 9 criterios e integración territorial IGN (`DISTRITOS_LIMITES.zip`)
 - **Fecha de ejecución:** `2026-12-11`
 - **Rama de trabajo:** `feat/f4-03-ign-territorial-integration` *(derivada de `docs/f4-02-closure-evidence` @ `b6a72808d7d0fd54c034245972f41414b270b3de`, sobre `origin/main` `294772a3ef8cd4afb240fc1e4b1d6f588ed3528c`)*
-- **Estado de `F4-03`:** **`IMPLEMENTADA, PENDIENTE DE VALIDACIÓN`** *(auditoría legal y técnica de los 9 criterios ejecutada sobre el recurso real `DISTRITOS_LIMITES.zip`; implementación, migración aditiva `0004`, comandos CLI y `67` pruebas no espaciales aprobadas localmente; validación real de las `7` pruebas `@pytest.mark.postgis` pendiente de ejecución del CI PostgreSQL 17 + PostGIS 3.5 al abrirse el PR)*
+- **Estado de `F4-03`:** **`IMPLEMENTADA, PENDIENTE DE VALIDACIÓN`** *(auditoría legal y técnica de los 9 criterios ejecutada sobre el recurso real `DISTRITOS_LIMITES.zip`; implementación, migración aditiva `0004`, comandos CLI y `68` pruebas no espaciales aprobadas localmente; validación real de las `8` pruebas `@pytest.mark.postgis` — incluida la reversibilidad `0003 → 0004 → 0003 → 0004` en PostgreSQL 17 + PostGIS 3.5 — pendiente de ejecución del CI al abrirse el PR)*
 - **Dictamen de idoneidad de la fuente IGN:** **`APTA CON LIMITACIONES`**
 - **Estado de fase F4:** **`PARCIAL`** *(catálogo público deshabilitado: `SANVIA_PUBLIC_CATALOG_ENABLED = False`; cero publicación ciudadana)*
 
@@ -149,27 +149,30 @@ Reutiliza estrictamente las `17` entidades aprobadas (`ADR-06`) y **cero depende
 4. Comandos CLI reproducibles: [import_ign_territorial_limits.py](../../backend/apps/establishments/management/commands/import_ign_territorial_limits.py) y [corroborate_establishments_spatial.py](../../backend/apps/establishments/management/commands/corroborate_establishments_spatial.py).
 5. [backend/apps/establishments/admin.py](../../backend/apps/establishments/admin.py): expone los campos de procedencia y corroboración manteniendo `StrictlyReadOnlyGovernanceAdmin`.
 
-## 14. Migraciones
+## 14. Migraciones y resolución de discrepancia histórica (`0004`)
 
-- **Migración aditiva reversible:** [backend/apps/establishments/migrations/0004_territorial_provenance_and_corroboration.py](../../backend/apps/establishments/migrations/0004_territorial_provenance_and_corroboration.py) (`+11` campos aditivos en `AdministrativeArea` y `GeographicLocation` + `2` índices `idx_admin_area_level_valid` e `idx_geo_corroboration_res`; `0` columnas eliminadas; probada en avance y reversión `0004 → 0003 → 0004`).
+- **Migración aditiva reversible:** [backend/apps/establishments/migrations/0004_territorial_provenance_and_corroboration.py](../../backend/apps/establishments/migrations/0004_territorial_provenance_and_corroboration.py) (`+11` campos aditivos en `AdministrativeArea` y `GeographicLocation` + `2` índices `idx_admin_area_level_valid` e `idx_geo_corroboration_res`; `0` columnas eliminadas; depende de `establishments.0003` e `ingestion.0002`, verificado por `test_migration_0004_is_strictly_additive_and_depends_on_0003`).
+- **Discrepancia histórica investigada y resuelta:** En la ejecución inicial de `F4-03`, la prueba temporal en Windows terminó con `exit 1` tras imprimir `MIGRATION_0004_REVERSIBLE_OK` debido exclusivamente a `PermissionError: [WinError 32]` al eliminar `mig_test.sqlite3` sin cerrar previamente las conexiones Django (`connections.close_all()`). Al cerrar las conexiones en `finally:`, la prueba local de reversibilidad `0003 → 0004 → 0003 → 0004` finalizó con `exit 0` (`SQLITE_LOCAL_MIGRATION_0003_0004_0003_0004_OK`).
+- **Validación real PostgreSQL 17 + PostGIS 3.5 (sin simular en SQLite):** Dado que SQLite no valida la reversibilidad de operaciones PostGIS y el host Windows carece de Docker/PostgreSQL local (`docker`/`psql` no instalados), se incorporó la prueba real `test_postgis_migration_0004_forward_reverse_and_reapply` en [test_postgis_integration.py](../../backend/tests/integration_postgis/test_postgis_integration.py), que ejecuta el ciclo completo `0003 + postgis_extensions.sql → 0004 → 0003 → 0004` sobre una base PostgreSQL 17 + PostGIS 3.5 desechable en GitHub Actions CI.
 
 ## 15. Pruebas implementadas
 
-- **Unitarias y de gobernanza (offline + CI Step 10):** [backend/tests/unit/test_f4_ign_territorial.py](../../backend/tests/unit/test_f4_ign_territorial.py) (`4` pruebas sobre Shapefile ZIP 100% sintético, detección `.prj`/CRS, ceros iniciales, multipolígonos con hueco, anomalías estructurales, CLI `--audit-only` y rechazo explícito de SQLite con `PostgisRequiredError`).
-- **Integración real PostgreSQL 17 + PostGIS 3.5 (CI Step 11):** `2` pruebas nuevas en [backend/tests/integration_postgis/test_postgis_integration.py](../../backend/tests/integration_postgis/test_postgis_integration.py) (elevando el bloque PostGIS de `5` a **`7`** pruebas):
+- **Unitarias y de gobernanza (offline + CI Step 10):** [backend/tests/unit/test_f4_ign_territorial.py](../../backend/tests/unit/test_f4_ign_territorial.py) (`5` pruebas sobre Shapefile ZIP 100% sintético, detección `.prj`/CRS, ceros iniciales, multipolígonos con hueco, anomalías estructurales, CLI `--audit-only`, rechazo explícito de SQLite con `PostgisRequiredError` y verificación aditiva de `0004`).
+- **Integración real PostgreSQL 17 + PostGIS 3.5 (CI Step 11):** `3` pruebas nuevas en [backend/tests/integration_postgis/test_postgis_integration.py](../../backend/tests/integration_postgis/test_postgis_integration.py) (elevando el bloque PostGIS de `5` a **`8`** pruebas):
   - `test_postgis_ign_territorial_import_idempotency_crs_and_validity`
   - `test_postgis_spatial_corroboration_contains_covers_mismatch_and_no_coverage`
+  - `test_postgis_migration_0004_forward_reverse_and_reapply`
 
 ## 16. Resultados de validación
 
-- **Local Windows (`Python 3.13.3`, `Django 6.1.4`, `pytest 9.2.0`):**
+- **Local Windows (`Python 3.13.3`, `Django 6.1.4`, `pytest 9.2.0`, sin Docker ni PostgreSQL local):**
   - `manage.py check`: `0 issues` (`exit 0`).
   - `manage.py makemigrations --check --dry-run`: `No changes detected` (`exit 0`).
-  - Reversibilidad migración `0004 → 0003 → 0004`: `MIGRATION_0004_REVERSIBLE_OK`.
+  - Reversibilidad local SQLite (`0003 → 0004 → 0003 → 0004` con `connections.close_all()`): `SQLITE_LOCAL_MIGRATION_0003_0004_0003_0004_OK` (`exit 0`; no sustituye PostGIS).
   - `pip check`: `No broken requirements found` (`0` dependencias nuevas).
-  - `pytest -v -rs`: **`67 passed, 0 failed, 9 skipped in 4.86s`** (`0 warnings`; omitidas en local: `7` `@pytest.mark.postgis` + `2` `@pytest.mark.live_source`).
+  - `pytest -v -rs`: **`68 passed, 0 failed, 10 skipped in 3.07s`** (`0 warnings`; omitidas en local: `8` `@pytest.mark.postgis` + `2` `@pytest.mark.live_source`).
   - CLI `--audit-only` sobre `DISTRITOS_LIMITES.zip` real: `exit 0` (`1,891` entidades, `issues: []`).
-- **CI PostgreSQL 17 + PostGIS 3.5:** **`PENDIENTE DE EJECUCIÓN EN PR`** (se ejecutará automáticamente al abrirse el Pull Request de `feat/f4-03-ign-territorial-integration` hacia `main`).
+- **CI PostgreSQL 17 + PostGIS 3.5:** **`PENDIENTE DE EJECUCIÓN EN PR`** (se ejecutará automáticamente al abrirse el Pull Request de `feat/f4-03-ign-territorial-integration` hacia `main` tras resolver el PR documental `docs/f4-02-closure-evidence`).
 
 ## 17. Limitaciones
 
@@ -193,5 +196,5 @@ Reutiliza estrictamente las `17` entidades aprobadas (`ADR-06`) y **cero depende
 
 ## 20. Siguiente acción recomendada
 
-1. Abrir el PR de `docs/f4-02-closure-evidence` (cierre documental `F4-02`) y el PR de `feat/f4-03-ign-territorial-integration` hacia `main`, ejecutar el CI PostgreSQL 17 + PostGIS 3.5 (verificando `67` pruebas no espaciales + `7/7` pruebas reales PostGIS + migración `0004`) y auditar sus logs antes de declarar `F4-03` `COMPLETADA Y VERIFICADA`.
+1. Abrir y fusionar primero el PR documental de `docs/f4-02-closure-evidence` → `main`; acto seguido abrir el PR de `feat/f4-03-ign-territorial-integration` → `main`, ejecutar el CI PostgreSQL 17 + PostGIS 3.5 (verificando `68` pruebas no espaciales + `8/8` pruebas reales PostGIS incluida la reversibilidad `0003 → 0004 → 0003 → 0004`) y auditar sus logs antes de declarar `F4-03` `COMPLETADA Y VERIFICADA`.
 2. Solo tras validar y fusionar `F4-03`, evaluar el siguiente bloque **`F4-04`** (diseño e implementación controlada de la API de solo lectura `/api/v1/establishments*` con *throttling*, lista blanca de campos y pruebas de seguridad, manteniendo la publicación deshabilitada hasta autorización expresa).
