@@ -288,4 +288,3 @@ def test_migration_0004_is_strictly_additive_and_depends_on_0003():
     assert len(add_fields) == 11
     assert len(add_indexes) == 2
     assert len(mig_cls.operations) == len(add_fields) + len(add_indexes)
-
