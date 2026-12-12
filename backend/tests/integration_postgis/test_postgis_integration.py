@@ -91,12 +91,24 @@ def test_postgis_extensions_spatial_types_gist_and_st_contains():
             # Verificar persistencia de poligono/punto en tablas reales y ST_IsValid / ST_Contains / bbox
             cur.execute(
                 """
-                INSERT INTO establishments_administrativearea (ubigeo_code, level, name, geometry_source, geom_multipolygon)
+                INSERT INTO establishments_administrativearea (
+                    ubigeo_code,
+                    level,
+                    name,
+                    geometry_source,
+                    geometry_sha256,
+                    geometry_license,
+                    geometry_source_url,
+                    geom_multipolygon
+                )
                 VALUES (
                     '150199',
                     'DIST',
                     'DISTRITO CI SINTETICO',
                     'SYNTHETIC_CI',
+                    '',
+                    '',
+                    '',
                     ST_SetSRID(
                         ST_GeomFromText('MULTIPOLYGON(((-77.10 -12.10, -77.00 -12.10, -77.00 -12.00, -77.10 -12.00, -77.10 -12.10)))'),
                         4326

@@ -399,8 +399,8 @@ class IgnTerritorialImportService:
                         entity_type="AdministrativeArea",
                         entity_id=area.ubigeo_code,
                         event_type="TERRITORIAL_POLYGON_UPDATED",
-                        before_json=before_state,
-                        after_json={
+                        diff_before_json=before_state,
+                        diff_after_json={
                             "name": area.name,
                             "geometry_source": source_name,
                             "geometry_version_date": version_date.isoformat(),
@@ -443,7 +443,7 @@ class IgnTerritorialImportService:
                     entity_type="AdministrativeArea",
                     entity_id=f"BATCH:{source_name}:{version_date.isoformat()}",
                     event_type="TERRITORIAL_IMPORT",
-                    after_json={
+                    diff_after_json={
                         "source_name": source_name,
                         "source_url": source_url,
                         "license_name": license_name,
@@ -772,8 +772,8 @@ class PostgisSpatialCorroborationService:
                     entity_type="GeographicLocation",
                     entity_id=str(location.pk),
                     event_type="SPATIAL_CORROBORATION",
-                    before_json=before_snapshot,
-                    after_json={
+                    diff_before_json=before_snapshot,
+                    diff_after_json={
                         "cod_ipress": est.cod_ipress,
                         "confidence_state": location.confidence_state,
                         "is_mappable": location.is_mappable,
@@ -866,8 +866,8 @@ class PostgisSpatialCorroborationService:
                     entity_type="GeographicLocation",
                     entity_id=str(location.pk),
                     event_type="SPATIAL_CORROBORATION",
-                    before_json=before_snapshot,
-                    after_json={
+                    diff_before_json=before_snapshot,
+                    diff_after_json={
                         "cod_ipress": location.establishment.cod_ipress,
                         "confidence_state": location.confidence_state,
                         "corroboration_declared_ubigeo": location.corroboration_declared_ubigeo,
@@ -913,7 +913,7 @@ class PostgisSpatialCorroborationService:
                     entity_type="GeographicLocation",
                     entity_id=str(location.pk),
                     event_type="SPATIAL_CORROBORATION",
-                    after_json={
+                    diff_after_json={
                         "cod_ipress": location.establishment.cod_ipress,
                         "confidence_state": location.confidence_state,
                         "corroboration_result": location.corroboration_result,
