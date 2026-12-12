@@ -260,7 +260,7 @@ class Command(BaseCommand):
                     f.provincia,
                     f.coddist,
                     f.distrito,
-                    f.fuente,
+                    f.fuente_interna,
                     f.wkt_multipolygon,
                     f.wkt_multipolygon or "",
                     source_srid,
