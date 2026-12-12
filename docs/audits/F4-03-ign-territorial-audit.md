@@ -3,9 +3,9 @@
 - **Proyecto:** SANVIA ([Blueisazul/salud-publica-platform](https://github.com/Blueisazul/salud-publica-platform))
 - **Fase:** F4 — Directorio geográfico nacional
 - **Bloque:** `F4-03` — Auditoría de los 9 criterios e integración territorial IGN (`DISTRITOS_LIMITES.zip`)
-- **Fecha de ejecución:** `2026-12-11`
-- **Rama de trabajo:** `feat/f4-03-ign-territorial-integration` *(derivada de `docs/f4-02-closure-evidence` @ `b6a72808d7d0fd54c034245972f41414b270b3de`, sobre `origin/main` `294772a3ef8cd4afb240fc1e4b1d6f588ed3528c`)*
-- **Estado de `F4-03`:** **`IMPLEMENTADA, PENDIENTE DE VALIDACIÓN`** *(auditoría legal y técnica de los 9 criterios ejecutada sobre el recurso real `DISTRITOS_LIMITES.zip`; implementación, migración aditiva `0004`, comandos CLI y `68` pruebas no espaciales aprobadas localmente; validación real de las `8` pruebas `@pytest.mark.postgis` — incluida la reversibilidad `0003 → 0004 → 0003 → 0004` en PostgreSQL 17 + PostGIS 3.5 — pendiente de ejecución del CI al abrirse el PR)*
+- **Fecha de ejecución:** `2026-12-11` *(actualizado `2026-12-12 UTC` con evidencia verificada de CI en PR `#4` y PR `#5`)*
+- **Rama de trabajo:** `feat/f4-03-ign-territorial-integration` *(derivada de `docs/f4-02-closure-evidence` @ `b6a72808d7d0fd54c034245972f41414b270b3de`, sobre `origin/main` `294772a3ef8cd4afb240fc1e4b1d6f588ed3528c`; [PR `#5`](https://github.com/Blueisazul/salud-publica-platform/pull/5) abierto, dependiente del [PR `#4`](https://github.com/Blueisazul/salud-publica-platform/pull/4))*
+- **Estado de `F4-03`:** **`VALIDADA EN CI (PR #5 ABIERTO — PENDIENTE DE FUSIÓN Y CI POST-MERGE)`** *(auditoría legal y técnica de los 9 criterios ejecutada sobre el recurso real `DISTRITOS_LIMITES.zip`; implementación, migración aditiva `0004`, comandos CLI, `68` pruebas no espaciales y **`8/8` pruebas reales `@pytest.mark.postgis`** — incluida la reversibilidad `0003 → 0004 → 0003 → 0004` en PostgreSQL `17.5` + PostGIS `3.5` — verificadas en CI [`48914502958`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48914502958); cierre formal pendiente de revisión/fusión del propietario de PR `#4` y PR `#5`, CI post-merge en `main`, carga completa del ZIP real en PostGIS e inspección visual QGIS offline)*
 - **Dictamen de idoneidad de la fuente IGN:** **`APTA CON LIMITACIONES`**
 - **Estado de fase F4:** **`PARCIAL`** *(catálogo público deshabilitado: `SANVIA_PUBLIC_CATALOG_ENABLED = False`; cero publicación ciudadana)*
 
@@ -129,7 +129,7 @@ Comparación reproducible contra el snapshot histórico local `RENIPRESS_30-11-2
 | 5 | Validez geométrica | **APROBADO CON LIMITACIÓN** | `0` errores estructurales en `1,891` polígonos; validación topológica `ST_IsValid` exigida en PostGIS (sin `ST_MakeValid` silencioso) |
 | 6 | Cobertura vs. RENIPRESS `2026` | **APROBADO CON LIMITACIÓN** | `1,890/1,891` (`99.95%`); `1` código legado `160109` (`2` IPRESS) manejado como `NO_COVERAGE` |
 | 7 | Licencia y atribución | **APROBADO** | `ODC-By 1.0` verificada en PNDA y Open Data Commons; atribución IGN/PNDA/INEI preparada |
-| 8 | Carga de prueba PostGIS / QGIS | **PENDIENTE EN CI / OFFLINE** | Sin PostgreSQL/PostGIS ni QGIS en host Windows; `2` pruebas reales PostGIS añadidas para CI PostgreSQL `17` + PostGIS `3.5`; inspección visual QGIS queda registrada como tarea operativa offline |
+| 8 | Carga de prueba PostGIS / QGIS | **VALIDADO EN CI (SINTÉTICO) / PENDIENTE OFFLINE (ZIP COMPLETO + QGIS)** | **`8/8` pruebas reales `@pytest.mark.postgis` aprobadas en CI PostgreSQL `17.5` + PostGIS `3.5`** ([`48914502958`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48914502958)); la carga completa de los `1,891` polígonos del ZIP real en PostGIS y la inspección visual QGIS permanecen como tareas operativas offline |
 | 9 | Dictamen de idoneidad | **EMITIDO** | **`APTA CON LIMITACIONES`** |
 
 ## 12. Dictamen de idoneidad (Criterio 9)
@@ -172,14 +172,31 @@ Reutiliza estrictamente las `17` entidades aprobadas (`ADR-06`) y **cero depende
   - `pip check`: `No broken requirements found` (`0` dependencias nuevas).
   - `pytest -v -rs`: **`68 passed, 0 failed, 10 skipped in 3.07s`** (`0 warnings`; omitidas en local: `8` `@pytest.mark.postgis` + `2` `@pytest.mark.live_source`).
   - CLI `--audit-only` sobre `DISTRITOS_LIMITES.zip` real: `exit 0` (`1,891` entidades, `issues: []`).
-- **CI PostgreSQL 17 + PostGIS 3.5:** **`PENDIENTE DE EJECUCIÓN EN PR`** (se ejecutará automáticamente al abrirse el Pull Request de `feat/f4-03-ign-territorial-integration` hacia `main` tras resolver el PR documental `docs/f4-02-closure-evidence`).
+- **CI PostgreSQL 17.5 + PostGIS 3.5 (`GitHub Actions`, `.github/workflows/backend-postgis-ci.yml`, `SANVIA_REQUIRE_POSTGIS=1`):**
+  - **PR documental `#4`** ([`docs/f4-02-closure-evidence` → `main`](https://github.com/Blueisazul/salud-publica-platform/pull/4), commit `b6a72808d7d0fd54c034245972f41414b270b3de`, **abierto, sin fusionar**): Run [`48913746727`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48913746727) (`job 150435410647`, `completed / success`, `46 s`): `PostgreSQL 17.5`, `manage.py check` (`0 issues`), `makemigrations --check` (`No changes detected`), migraciones `0001`–`0003` `OK`, `63 passed, 2 skipped, 5 deselected` y `5/5` pruebas PostGIS `PASSED`.
+  - **Primera ejecución CI de PR `#5`** ([`feat/f4-03-ign-territorial-integration` → `main`](https://github.com/Blueisazul/salud-publica-platform/pull/5), commit `92696b4`): Run [`48914094240`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48914094240) (`job 150436583660`, `completed / failure`, `48 s`): aprobó migraciones `0001`–`0004`, `postgis_extensions.sql`, `68 passed, 2 skipped` y `5/8` PostGIS (incluida reversibilidad `0004`), y detectó **2 defectos reales** en `3/8` PostGIS: (1) `before_json`/`after_json` en lugar de `diff_before_json`/`diff_after_json` en [territorial.py](../../backend/apps/establishments/territorial.py), y (2) `INSERT` SQL crudo anterior a `0004` sin las columnas `NOT NULL` de procedencia en [test_postgis_integration.py](../../backend/tests/integration_postgis/test_postgis_integration.py). Ambos se corrigieron en el commit `7a60350a5fd91faebd19082301600cbe4a0b0ca3`.
+  - **Ejecución CI validada de PR `#5`** (commit `7a60350a5fd91faebd19082301600cbe4a0b0ca3`, **abierto, sin fusionar**): Run [`48914502958`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48914502958) (`job 150437962407`, `completed / success`, `53 s`, `PostgreSQL 17.5` + `PostGIS 3.5` + `Python 3.13.18` + `pytest 9.2.0`):
+    - `manage.py check`: `System check identified no issues (0 silenced).`
+    - `manage.py makemigrations --check --dry-run`: `No changes detected`.
+    - Migraciones: `establishments.0001_initial`, `0002`, `0003` y **`0004_territorial_provenance_and_corroboration`** aplicadas `OK`; `postgis_extensions.sql` ejecutado sin errores.
+    - Suite general (`-m "not postgis"`): **`68 passed, 2 skipped, 8 deselected in 2.12s`** (`0 failed`; `2` skips corresponden a pruebas opt-in `live_source` SRC-01 y SRC-04).
+    - Suite PostGIS real (`-m postgis`, `SANVIA_REQUIRE_POSTGIS=1`): **`8 passed, 70 deselected in 8.11s`** (`0 failed`, `0 skipped`):
+      1. `test_postgis_extensions_spatial_types_gist_and_st_contains` — **`PASSED`**
+      2. `test_postgresql_fts_unaccent_and_pg_trgm_spanish_search` — **`PASSED`**
+      3. `test_postgresql_ddl_indexes_and_audit_event_db_immutability` — **`PASSED`**
+      4. `test_django_orm_and_staging_pipeline_against_real_postgresql` — **`PASSED`**
+      5. `test_postgis_geom_point_sync_trigger_srid_constraints_and_invalidation` — **`PASSED`**
+      6. `test_postgis_ign_territorial_import_idempotency_crs_and_validity` — **`PASSED`**
+      7. `test_postgis_spatial_corroboration_contains_covers_mismatch_and_no_coverage` — **`PASSED`**
+      8. `test_postgis_migration_0004_forward_reverse_and_reapply` — **`PASSED`**
+    - Errores SQL negativos esperados confirmados en el log del servidor PostgreSQL (`audit_auditevent` `UPDATE`/`DELETE`, `geom_point` `DECLARADA_EN_PERU` y `(0, 0)`, SRID `3857 != 4326`).
 
 ## 17. Limitaciones
 
 1. Escala `1:100,000` referencial (bordes aproximados; mitigado diferenciando `MATCH` vs. `BOUNDARY_MATCH`).
 2. `1` UBIGEO legado en RENIPRESS (`160109`, `2` IPRESS) sin polígono directo (`NO_COVERAGE`).
-3. Validación topológica `ST_IsValid` sobre el archivo completo de `1,891` polígonos e inspección visual en QGIS offline pendientes de entorno PostgreSQL/PostGIS + QGIS dedicado (los controles `ST_IsValid` y `ST_Contains`/`ST_Covers` sí se validan en CI PostGIS 3.5 sobre polígonos sintéticos).
-4. Sin sesión autenticada `gh` en el host para abrir/fusionar PR automáticamente.
+3. Validación topológica `ST_IsValid` sobre el archivo completo de `1,891` polígonos e inspección visual en QGIS offline pendientes de entorno PostgreSQL/PostGIS + QGIS dedicado (los controles `ST_IsValid`, `ST_Transform`, `ST_Contains`/`ST_Covers` y reversibilidad `0004` sí están validados en CI PostGIS 3.5 run [`48914502958`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48914502958) sobre casos controlados).
+4. Los PRs `#4` y `#5` permanecen abiertos a la espera de revisión y fusión expresa del propietario; el cierre formal de `F4-03` requiere fusión y validación de CI post-merge en `main`.
 
 ## 18. Riesgos
 
@@ -196,5 +213,5 @@ Reutiliza estrictamente las `17` entidades aprobadas (`ADR-06`) y **cero depende
 
 ## 20. Siguiente acción recomendada
 
-1. Abrir y fusionar primero el PR documental de `docs/f4-02-closure-evidence` → `main`; acto seguido abrir el PR de `feat/f4-03-ign-territorial-integration` → `main`, ejecutar el CI PostgreSQL 17 + PostGIS 3.5 (verificando `68` pruebas no espaciales + `8/8` pruebas reales PostGIS incluida la reversibilidad `0003 → 0004 → 0003 → 0004`) y auditar sus logs antes de declarar `F4-03` `COMPLETADA Y VERIFICADA`.
-2. Solo tras validar y fusionar `F4-03`, evaluar el siguiente bloque **`F4-04`** (diseño e implementación controlada de la API de solo lectura `/api/v1/establishments*` con *throttling*, lista blanca de campos y pruebas de seguridad, manteniendo la publicación deshabilitada hasta autorización expresa).
+1. Revisar y fusionar primero el [PR `#4`](https://github.com/Blueisazul/salud-publica-platform/pull/4) (`docs/f4-02-closure-evidence` → `main`, CI verde [`48913746727`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48913746727)); a continuación revisar y fusionar el [PR `#5`](https://github.com/Blueisazul/salud-publica-platform/pull/5) (`feat/f4-03-ign-territorial-integration` → `main`, CI verde [`48914502958`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48914502958)) y verificar el CI post-merge sobre `main` antes de declarar `F4-03` `COMPLETADA Y VERIFICADA`.
+2. Solo tras fusionar `F4-03` y verificar el CI post-merge, evaluar el siguiente bloque **`F4-04`** (diseño e implementación controlada de la API de solo lectura `/api/v1/establishments*` con *throttling*, lista blanca de campos y pruebas de seguridad, manteniendo `SANVIA_PUBLIC_CATALOG_ENABLED = False` hasta autorización expresa).
