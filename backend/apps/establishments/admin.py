@@ -43,9 +43,18 @@ class EstablishmentTypeAdmin(StrictlyReadOnlyGovernanceAdmin):
 
 @admin.register(AdministrativeArea)
 class AdministrativeAreaAdmin(StrictlyReadOnlyGovernanceAdmin):
-    list_display = ("ubigeo_code", "level", "name", "parent", "geometry_source")
-    list_filter = ("level", "geometry_source")
-    search_fields = ("ubigeo_code", "name")
+    list_display = (
+        "ubigeo_code",
+        "level",
+        "name",
+        "parent",
+        "geometry_source",
+        "geometry_license",
+        "geometry_srid",
+        "geometry_is_valid",
+    )
+    list_filter = ("level", "geometry_source", "geometry_license", "geometry_is_valid")
+    search_fields = ("ubigeo_code", "name", "geometry_sha256")
 
 
 @admin.register(Establishment)
@@ -83,6 +92,8 @@ class GeographicLocationAdmin(StrictlyReadOnlyGovernanceAdmin):
         "id",
         "establishment",
         "confidence_state",
+        "corroboration_result",
+        "corroboration_matched_ubigeo",
         "precision_level",
         "is_mappable",
         "is_current",
@@ -93,9 +104,16 @@ class GeographicLocationAdmin(StrictlyReadOnlyGovernanceAdmin):
     )
     list_filter = (
         "confidence_state",
+        "corroboration_result",
         "precision_level",
         "is_mappable",
         "is_current",
         "crosses_ubigeo",
     )
-    search_fields = ("establishment__cod_ipress", "cluster_id", "corroboration_source")
+    search_fields = (
+        "establishment__cod_ipress",
+        "cluster_id",
+        "corroboration_source",
+        "corroboration_declared_ubigeo",
+        "corroboration_matched_ubigeo",
+    )

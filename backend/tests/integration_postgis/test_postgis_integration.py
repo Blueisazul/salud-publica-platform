@@ -91,12 +91,24 @@ def test_postgis_extensions_spatial_types_gist_and_st_contains():
             # Verificar persistencia de poligono/punto en tablas reales y ST_IsValid / ST_Contains / bbox
             cur.execute(
                 """
-                INSERT INTO establishments_administrativearea (ubigeo_code, level, name, geometry_source, geom_multipolygon)
+                INSERT INTO establishments_administrativearea (
+                    ubigeo_code,
+                    level,
+                    name,
+                    geometry_source,
+                    geometry_sha256,
+                    geometry_license,
+                    geometry_source_url,
+                    geom_multipolygon
+                )
                 VALUES (
                     '150199',
                     'DIST',
                     'DISTRITO CI SINTETICO',
                     'SYNTHETIC_CI',
+                    '',
+                    '',
+                    '',
                     ST_SetSRID(
                         ST_GeomFromText('MULTIPOLYGON(((-77.10 -12.10, -77.00 -12.10, -77.00 -12.00, -77.10 -12.00, -77.10 -12.10)))'),
                         4326
@@ -521,3 +533,501 @@ print('POSTGIS_GEOM_SYNC_OK')
     )
     assert proc.returncode == 0, f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
     assert "POSTGIS_GEOM_SYNC_OK" in proc.stdout
+
+
+def test_postgis_ign_territorial_import_idempotency_crs_and_validity():
+    """Valida en PostgreSQL 17 + PostGIS 3.5 reales la importacion IGN (F4-03):
+    idempotencia, hash/procedencia, transformacion CRS (EPSG:32718 -> 4326),
+    UBIGEO con ceros iniciales, UBIGEO invalido, geometria nula/invalida sin reparacion
+    silenciosa, multipoligonos con hueco, duplicados, constraint SRID 4326, indices y AuditEvent.
+    """
+    url = _require_url()
+    script = """
+import hashlib, os, sys, uuid
+from datetime import date
+from pathlib import Path
+
+sys.path.insert(0, str(Path('backend').resolve()))
+os.environ['DJANGO_SETTINGS_MODULE'] = 'config.settings.local'
+os.environ['SANVIA_DB_ENGINE'] = 'postgresql'
+
+import django
+django.setup()
+
+from django.db import connection, transaction
+from apps.audit.models import AuditEvent
+from apps.establishments.ign_shapefile import IgnFeatureRecord
+from apps.establishments.models import AdministrativeArea
+from apps.establishments.territorial import (
+    IGN_DEFAULT_LICENSE,
+    IGN_DEFAULT_SOURCE_NAME,
+    IGN_DEFAULT_SOURCE_URL,
+    IgnTerritorialImportService,
+    InvalidLicenseError,
+)
+
+assert connection.vendor == 'postgresql'
+service = IgnTerritorialImportService()
+actor = f'ci-ign-{uuid.uuid4().hex[:8]}'
+artifact_sha = hashlib.sha256(b'synthetic-ign-artifact-v1').hexdigest()
+
+# 1. Rechazo explicito de licencia no verificada
+rejected_license = False
+try:
+    service.import_features(
+        [],
+        source_srid=4326,
+        artifact_sha256=artifact_sha,
+        license_name='NO VERIFICADA',
+        version_date=date(2025, 6, 24),
+        actor_id=actor,
+    )
+except InvalidLicenseError:
+    rejected_license = True
+assert rejected_license is True
+
+# 2. Importacion en EPSG:4326: UBIGEO con cero inicial, multipoligono con hueco,
+#    UBIGEO invalido, geometria nula, geometria autointersectante invalida y duplicado
+wkt_valid_multi_hole = (
+    'MULTIPOLYGON('
+    '((-77.10 -12.10, -77.10 -12.00, -77.00 -12.00, -77.00 -12.10, -77.10 -12.10), '
+    '(-77.06 -12.06, -77.04 -12.06, -77.04 -12.04, -77.06 -12.04, -77.06 -12.06)), '
+    '((-77.20 -12.20, -77.20 -12.15, -77.15 -12.15, -77.15 -12.20, -77.20 -12.20))'
+    ')'
+)
+wkt_bowtie_invalid = (
+    'MULTIPOLYGON(((-76.90 -12.10, -76.80 -12.00, -76.90 -12.00, -76.80 -12.10, -76.90 -12.10)))'
+)
+hash_a = hashlib.sha256(wkt_valid_multi_hole.encode()).hexdigest()
+
+batch = [
+    IgnFeatureRecord(0, '010101', '01', 'AMAZONAS', '01', 'CHACHAPOYAS', '01', 'CHACHAPOYAS', 'CHACHAPOYAS', 'INEI', wkt_valid_multi_hole, hash_a, 3, 15, None),
+    IgnFeatureRecord(1, '010102', '01', 'AMAZONAS', '01', 'CHACHAPOYAS', '02', 'DUPLICADO GEOM', '', 'INEI', wkt_valid_multi_hole, hash_a, 3, 15, None),
+    IgnFeatureRecord(2, '010101', '01', 'AMAZONAS', '01', 'CHACHAPOYAS', '01', 'DUPLICADO UBIGEO', '', 'INEI', wkt_valid_multi_hole, hashlib.sha256(b'other').hexdigest(), 1, 5, None),
+    IgnFeatureRecord(3, '12345', '12', 'JUNIN', '34', 'X', '5', 'UBIGEO INVALIDO', '', 'INEI', wkt_valid_multi_hole, hashlib.sha256(b'invu').hexdigest(), 1, 5, None),
+    IgnFeatureRecord(4, '010103', '01', 'AMAZONAS', '01', 'CHACHAPOYAS', '03', 'GEOM NULA', '', 'INEI', None, '', 0, 0, None),
+    IgnFeatureRecord(5, '010104', '01', 'AMAZONAS', '01', 'CHACHAPOYAS', '04', 'BOWTIE INVALIDA', '', 'INEI', wkt_bowtie_invalid, hashlib.sha256(wkt_bowtie_invalid.encode()).hexdigest(), 1, 5, None),
+]
+
+rep1 = service.import_features(
+    batch,
+    source_srid=4326,
+    artifact_sha256=artifact_sha,
+    version_date=date(2025, 6, 24),
+    actor_id=actor,
+)
+assert rep1.created_count == 1
+assert rep1.rejected_count == 5
+assert rep1.unchanged_count == 0
+
+area_010101 = AdministrativeArea.objects.get(ubigeo_code='010101')
+assert area_010101.geometry_license == IGN_DEFAULT_LICENSE
+assert area_010101.geometry_source == IGN_DEFAULT_SOURCE_NAME
+assert area_010101.geometry_source_url == IGN_DEFAULT_SOURCE_URL
+assert area_010101.geometry_srid == 4326
+assert area_010101.geometry_is_valid is True
+assert area_010101.parent.ubigeo_code == '0101'
+assert area_010101.parent.parent.ubigeo_code == '01'
+assert not AdministrativeArea.objects.filter(ubigeo_code='010104').exists()
+
+# 3. Idempotencia: segunda ejecucion del mismo poligono -> UNCHANGED, 0 duplicados
+rep2 = service.import_features(
+    [batch[0]],
+    source_srid=4326,
+    artifact_sha256=artifact_sha,
+    version_date=date(2025, 6, 24),
+    actor_id=actor,
+)
+assert rep2.created_count == 0
+assert rep2.updated_count == 0
+assert rep2.unchanged_count == 1
+assert AdministrativeArea.objects.filter(ubigeo_code='010101').count() == 1
+
+# 4. Transformacion CRS explicita EPSG:32718 (UTM 18S Lima) -> EPSG:4326 en PostGIS
+wkt_utm18s = (
+    'MULTIPOLYGON(((275000 8665000, 275000 8670000, 280000 8670000, 280000 8665000, 275000 8665000)))'
+)
+utm_feat = IgnFeatureRecord(
+    0, '150198', '15', 'LIMA', '01', 'LIMA', '98', 'DISTRITO UTM CI', '', 'INEI',
+    wkt_utm18s, hashlib.sha256(wkt_utm18s.encode()).hexdigest(), 1, 5, None,
+)
+rep_utm = service.import_features(
+    [utm_feat],
+    source_srid=32718,
+    artifact_sha256=hashlib.sha256(b'utm-batch').hexdigest(),
+    version_date=date(2025, 6, 24),
+    actor_id=actor,
+)
+assert rep_utm.created_count == 1
+with connection.cursor() as cur:
+    cur.execute(
+        '''
+        SELECT ST_SRID(geom_multipolygon), ST_IsValid(geom_multipolygon),
+               ST_XMin(geom_multipolygon), ST_YMin(geom_multipolygon)
+        FROM establishments_administrativearea WHERE ubigeo_code = '150198';
+        '''
+    )
+    srid, valid, xmin, ymin = cur.fetchone()
+    assert srid == 4326
+    assert valid is True
+    assert -77.2 < xmin < -76.9
+    assert -12.2 < ymin < -11.9
+
+# 5. Constraint DB rechaza SRID incorrecto (3857) en geom_multipolygon
+wrong_srid_blocked = False
+try:
+    with transaction.atomic():
+        with connection.cursor() as cur:
+            cur.execute(
+                '''
+                UPDATE establishments_administrativearea
+                SET geom_multipolygon = ST_SetSRID(
+                    ST_GeomFromText('MULTIPOLYGON(((0 0, 1 0, 1 1, 0 1, 0 0)))'), 3857
+                )
+                WHERE ubigeo_code = '150198';
+                '''
+            )
+except Exception:
+    wrong_srid_blocked = True
+assert wrong_srid_blocked is True
+
+# 6. Verificar indices y constraint espacial + AuditEvent de importacion
+with connection.cursor() as cur:
+    cur.execute(
+        "SELECT conname FROM pg_constraint WHERE conname = 'chk_admin_area_geom_srid_4326';"
+    )
+    assert cur.fetchone() is not None
+    cur.execute(
+        '''
+        SELECT indexname FROM pg_indexes
+        WHERE indexname IN ('idx_admin_area_geom_gist', 'idx_admin_area_level_valid', 'idx_geo_corroboration_res');
+        '''
+    )
+    assert len({r[0] for r in cur.fetchall()}) == 3
+
+assert AuditEvent.objects.filter(actor_id=actor, event_type='TERRITORIAL_IMPORT').count() >= 3
+print('POSTGIS_IGN_IMPORT_OK')
+"""
+    env = os.environ.copy()
+    env["SANVIA_POSTGIS_DATABASE_URL"] = url
+    env["SANVIA_DB_ENGINE"] = "postgresql"
+    proc = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=str(REPO_ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert proc.returncode == 0, f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    assert "POSTGIS_IGN_IMPORT_OK" in proc.stdout
+
+
+def test_postgis_spatial_corroboration_contains_covers_mismatch_and_no_coverage():
+    """Valida en PostgreSQL 17 + PostGIS 3.5 reales la corroboracion espacial (F4-03):
+    punto dentro del distrito (MATCH), punto sobre el limite (BOUNDARY_MATCH via ST_Covers),
+    punto en otro distrito (MISMATCH_OTHER_DISTRICT), punto fuera de todos (MISMATCH_OUTSIDE_ALL),
+    UBIGEO sin cobertura IGN (NO_COVERAGE conserva DECLARADA_EN_PERU), preservacion de estado
+    editorial/VERIFICADA_MANUALMENTE, cero autopublicacion y trazabilidad AuditEvent/ValidationIssue.
+    """
+    url = _require_url()
+    script = """
+import hashlib, os, sys, uuid
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+sys.path.insert(0, str(Path('backend').resolve()))
+os.environ['DJANGO_SETTINGS_MODULE'] = 'config.settings.local'
+os.environ['SANVIA_DB_ENGINE'] = 'postgresql'
+
+import django
+django.setup()
+
+from django.conf import settings
+from django.db import connection
+from django.utils import timezone
+from apps.audit.models import AuditEvent
+from apps.establishments.ign_shapefile import IgnFeatureRecord
+from apps.establishments.models import (
+    Address,
+    Establishment,
+    EstablishmentType,
+    GeographicLocation,
+    Organization,
+)
+from apps.establishments.territorial import (
+    IgnTerritorialImportService,
+    PostgisSpatialCorroborationService,
+)
+from apps.ingestion.models import Evidence, IngestionRun
+from apps.sources.models import Source, SourceResource
+from apps.validation.models import ValidationIssue
+
+assert connection.vendor == 'postgresql'
+assert settings.SANVIA_PUBLIC_CATALOG_ENABLED is False
+
+suffix = uuid.uuid4().hex[:6]
+actor = f'ci-corr-{suffix}'
+importer = IgnTerritorialImportService()
+corroborator = PostgisSpatialCorroborationService()
+
+# Cargar dos distritos adyacentes sinteticos en EPSG:4326:
+# 150191: lon [-77.10, -77.00], lat [-12.10, -12.00]
+# 150192: lon [-77.00, -76.90], lat [-12.10, -12.00]
+wkt_d1 = 'MULTIPOLYGON(((-77.10 -12.10, -77.10 -12.00, -77.00 -12.00, -77.00 -12.10, -77.10 -12.10)))'
+wkt_d2 = 'MULTIPOLYGON(((-77.00 -12.10, -77.00 -12.00, -76.90 -12.00, -76.90 -12.10, -77.00 -12.10)))'
+importer.import_features(
+    [
+        IgnFeatureRecord(0, '150191', '15', 'LIMA', '01', 'LIMA', '91', 'DIST A', '', 'INEI', wkt_d1, hashlib.sha256(wkt_d1.encode()).hexdigest(), 1, 5, None),
+        IgnFeatureRecord(1, '150192', '15', 'LIMA', '01', 'LIMA', '92', 'DIST B', '', 'INEI', wkt_d2, hashlib.sha256(wkt_d2.encode()).hexdigest(), 1, 5, None),
+    ],
+    source_srid=4326,
+    artifact_sha256=hashlib.sha256(b'corr-ign').hexdigest(),
+    version_date=date(2025, 6, 24),
+    actor_id=actor,
+)
+
+src = Source.objects.create(code=f'CI-CORR-{suffix}', name=f'Src {suffix}', institution='MINSA', license_type=Source.LicenseType.ODC_BY, redistribution_allowed=True)
+res = SourceResource.objects.create(source=src, resource_identifier=f'res-{suffix}', canonical_url=f'https://example.invalid/{suffix}.csv', format=SourceResource.Format.CSV)
+run = IngestionRun.objects.create(source_resource=res, extraction_method='CI_TEST')
+org = Organization.objects.create(name=f'ORG CORR {suffix}', sector_type=Organization.SectorType.PUBLICO)
+et = EstablishmentType.objects.create(classification=f'CS CORR {suffix}', facility_type='T', category_code='I-3')
+
+def make_case(idx, ubigeo, lat, lon, conf=GeographicLocation.ConfidenceState.DECLARADA_EN_PERU, validated=False):
+    cod = f'97{(int(suffix, 16) + idx) % 1000000:06d}'
+    ev = Evidence.objects.create(ingestion_run=run, external_record_id=cod, source_url=res.canonical_url, payload_sha256=hashlib.sha256(cod.encode()).hexdigest())
+    est = Establishment.objects.create(
+        source=src, origin_identifier=cod, cod_ipress=cod, name=f'EST {cod}',
+        establishment_type=et, organization=org,
+        editorial_status=Establishment.EditorialStatus.VALIDADO_TECNICAMENTE,
+        is_publicly_visible=False, primary_evidence=ev,
+    )
+    Address.objects.create(establishment=est, ubigeo_raw=ubigeo, is_current=True, evidence=ev)
+    kwargs = dict(
+        establishment=est,
+        raw_norte_lat=Decimal(lat),
+        raw_este_lon=Decimal(lon),
+        confidence_state=conf,
+        precision_level=GeographicLocation.PrecisionLevel.EXACTA,
+        is_mappable=False,
+        is_current=True,
+        evidence=ev,
+    )
+    if validated:
+        kwargs['validated_lat'] = Decimal(lat)
+        kwargs['validated_lon'] = Decimal(lon)
+        kwargs['last_verified_at'] = timezone.now()
+    return GeographicLocation.objects.create(**kwargs)
+
+# Caso 1: Punto estrictamente dentro de 150191 -> MATCH, COINCIDENTE_CON_DISTRITO, sigue NO publicado y is_mappable=False
+loc_in = make_case(1, '150191', '-12.0500000', '-77.0500000')
+out_in = corroborator.corroborate_location(loc_in, actor_id=actor)
+loc_in.refresh_from_db()
+assert out_in.result == 'MATCH'
+assert out_in.method == 'POSTGIS_ST_CONTAINS'
+assert loc_in.confidence_state == GeographicLocation.ConfidenceState.COINCIDENTE_CON_DISTRITO
+assert loc_in.corroboration_matched_ubigeo == '150191'
+assert loc_in.is_mappable is False
+assert loc_in.establishment.is_publicly_visible is False
+assert loc_in.establishment.editorial_status == Establishment.EditorialStatus.VALIDADO_TECNICAMENTE
+
+# Caso 2: Punto exactamente sobre el limite de 150191 (lon=-77.10, lat=-12.05) -> BOUNDARY_MATCH via ST_Covers
+loc_border = make_case(2, '150191', '-12.0500000', '-77.1000000')
+out_border = corroborator.corroborate_location(loc_border, actor_id=actor)
+loc_border.refresh_from_db()
+assert out_border.result == 'BOUNDARY_MATCH'
+assert out_border.method == 'POSTGIS_ST_COVERS'
+assert loc_border.confidence_state == GeographicLocation.ConfidenceState.COINCIDENTE_CON_DISTRITO
+assert loc_border.is_mappable is False
+
+# Caso 3: Declarado 150191 pero cae en 150192 -> MISMATCH_OTHER_DISTRICT + INCONSISTENCIA_TERRITORIAL + ValidationIssue
+loc_other = make_case(3, '150191', '-12.0500000', '-76.9500000')
+out_other = corroborator.corroborate_location(loc_other, actor_id=actor)
+loc_other.refresh_from_db()
+assert out_other.result == 'MISMATCH_OTHER_DISTRICT'
+assert loc_other.corroboration_matched_ubigeo == '150192'
+assert loc_other.confidence_state == GeographicLocation.ConfidenceState.INCONSISTENCIA_TERRITORIAL
+assert loc_other.raw_norte_lat == Decimal('-12.0500000')  # Coordenada original intacta
+assert out_other.issue_created is True
+assert ValidationIssue.objects.filter(entity_id=str(loc_other.pk), issue_code='SPATIAL_DISTRICT_MISMATCH').exists()
+
+# Caso 4: Declarado 150191 pero fuera de todos los poligonos -> MISMATCH_OUTSIDE_ALL + ValidationIssue
+loc_out = make_case(4, '150191', '-13.5000000', '-71.9500000')
+out_out = corroborator.corroborate_location(loc_out, actor_id=actor)
+loc_out.refresh_from_db()
+assert out_out.result == 'MISMATCH_OUTSIDE_ALL'
+assert loc_out.corroboration_matched_ubigeo == ''
+assert loc_out.confidence_state == GeographicLocation.ConfidenceState.INCONSISTENCIA_TERRITORIAL
+assert ValidationIssue.objects.filter(entity_id=str(loc_out.pk), issue_code='SPATIAL_OUTSIDE_ALL_DISTRICTS').exists()
+
+# Caso 5: UBIGEO sin cobertura IGN (160109 Putumayo legado) -> NO_COVERAGE, conserva DECLARADA_EN_PERU
+loc_nocov = make_case(5, '160109', '-3.7275841', '-73.2524870')
+out_nocov = corroborator.corroborate_location(loc_nocov, actor_id=actor)
+loc_nocov.refresh_from_db()
+assert out_nocov.result == 'NO_COVERAGE'
+assert loc_nocov.confidence_state == GeographicLocation.ConfidenceState.DECLARADA_EN_PERU
+assert loc_nocov.is_mappable is False
+
+# Caso 6: Ubicacion VERIFICADA_MANUALMENTE no se degrada automaticamente aunque discrepe, pero abre ValidationIssue
+loc_manual = make_case(6, '150191', '-12.0500000', '-76.9500000', conf=GeographicLocation.ConfidenceState.VERIFICADA_MANUALMENTE, validated=True)
+out_manual = corroborator.corroborate_location(loc_manual, actor_id=actor)
+loc_manual.refresh_from_db()
+assert out_manual.result == 'MISMATCH_OTHER_DISTRICT'
+assert loc_manual.confidence_state == GeographicLocation.ConfidenceState.VERIFICADA_MANUALMENTE
+assert out_manual.issue_created is True
+
+# Auditoria completa
+assert AuditEvent.objects.filter(actor_id=actor, event_type='SPATIAL_CORROBORATION').count() == 6
+print('POSTGIS_CORROBORATION_OK')
+"""
+    env = os.environ.copy()
+    env["SANVIA_POSTGIS_DATABASE_URL"] = url
+    env["SANVIA_DB_ENGINE"] = "postgresql"
+    proc = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=str(REPO_ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert proc.returncode == 0, f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    assert "POSTGIS_CORROBORATION_OK" in proc.stdout
+
+
+def test_postgis_migration_0004_forward_reverse_and_reapply():
+    """Valida en una base PostgreSQL 17 + PostGIS 3.5 desechable dedicada el ciclo completo
+    de la migracion establishments.0004 (Etapa C F4-03):
+    1. Estado inicial 0003 + postgis_extensions.sql.
+    2. Aplicacion 0003 -> 0004.
+    3. Verificacion de las 11 columnas, 2 indices, geometrias, constraints y triggers.
+    4. Reversion 0004 -> 0003.
+    5. Comprobacion de eliminacion limpia de artefactos 0004 preservando 0003 y PostGIS.
+    6. Reaplicacion 0003 -> 0004 y verificacion final.
+    """
+    import uuid
+    from urllib.parse import urlsplit, urlunsplit
+
+    url = _require_url()
+    psycopg = pytest.importorskip("psycopg")
+
+    parts = urlsplit(url)
+    temp_db = f"sanvia_ci_mig_{uuid.uuid4().hex[:8]}"
+    admin_url = urlunsplit((parts.scheme, parts.netloc, "/postgres", parts.query, parts.fragment))
+    temp_url = urlunsplit((parts.scheme, parts.netloc, f"/{temp_db}", parts.query, parts.fragment))
+
+    env = os.environ.copy()
+    env["DJANGO_SETTINGS_MODULE"] = "config.settings.local"
+    env["SANVIA_DB_ENGINE"] = "postgresql"
+    env["SANVIA_POSTGIS_DATABASE_URL"] = temp_url
+
+    def _run_manage(*args: str) -> None:
+        proc = subprocess.run(
+            [sys.executable, "backend/manage.py", *args],
+            cwd=str(REPO_ROOT),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        assert proc.returncode == 0, (
+            f"manage.py {' '.join(args)} fallo:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+        )
+
+    expected_admin_cols = {
+        "geometry_is_valid",
+        "geometry_license",
+        "geometry_sha256",
+        "geometry_source_url",
+        "geometry_srid",
+    }
+    expected_geo_cols = {
+        "corroboration_checked_at",
+        "corroboration_declared_ubigeo",
+        "corroboration_matched_ubigeo",
+        "corroboration_method",
+        "corroboration_polygon_version",
+        "corroboration_result",
+    }
+    expected_0004_indexes = {"idx_admin_area_level_valid", "idx_geo_corroboration_res"}
+
+    with psycopg.connect(admin_url, autocommit=True) as admin_conn:
+        admin_conn.execute(f'CREATE DATABASE "{temp_db}";')
+
+    try:
+        # 1. Llevar la BD desechable exactamente al estado 0003 + resto de apps + PostGIS DDL
+        for app_label in ("contenttypes", "auth", "admin", "sessions", "sources", "ingestion", "documents", "validation", "audit"):
+            _run_manage("migrate", app_label, "--no-input")
+        _run_manage("migrate", "establishments", "0003", "--no-input")
+
+        ddl_sql = POSTGIS_SQL_PATH.read_text(encoding="utf-8")
+        with psycopg.connect(temp_url, autocommit=True) as conn:
+            conn.execute(ddl_sql)
+
+        def _inspect_schema() -> tuple[set[str], set[str], set[str], set[str], set[str]]:
+            with psycopg.connect(temp_url) as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT column_name FROM information_schema.columns WHERE table_name = 'establishments_administrativearea';"
+                    )
+                    admin_cols = {r[0] for r in cur.fetchall()}
+                    cur.execute(
+                        "SELECT column_name FROM information_schema.columns WHERE table_name = 'establishments_geographiclocation';"
+                    )
+                    geo_cols = {r[0] for r in cur.fetchall()}
+                    cur.execute(
+                        "SELECT indexname FROM pg_indexes WHERE tablename IN ('establishments_administrativearea', 'establishments_geographiclocation');"
+                    )
+                    idxs = {r[0] for r in cur.fetchall()}
+                    cur.execute(
+                        "SELECT conname FROM pg_constraint WHERE conname IN ('chk_admin_area_geom_srid_4326', 'chk_geo_geom_point_srid_4326', 'chk_geo_geom_point_mappable_coherence');"
+                    )
+                    cons = {r[0] for r in cur.fetchall()}
+                    cur.execute(
+                        "SELECT tgname FROM pg_trigger WHERE tgname IN ('trg_geo_location_sync_geom_point', 'trg_audit_event_append_only') AND NOT tgisinternal;"
+                    )
+                    trgs = {r[0] for r in cur.fetchall()}
+            return admin_cols, geo_cols, idxs, cons, trgs
+
+        # Verificar estado inicial 0003
+        a0, g0, i0, c0, t0 = _inspect_schema()
+        assert expected_admin_cols.isdisjoint(a0)
+        assert expected_geo_cols.isdisjoint(g0)
+        assert expected_0004_indexes.isdisjoint(i0)
+        assert "geom_multipolygon" in a0 and "geom_point" in g0
+        assert len(c0) == 3 and len(t0) == 2
+
+        # 2 & 3. Aplicar 0004 y verificar columnas, indices, geometrias, constraints y triggers
+        _run_manage("migrate", "establishments", "0004", "--no-input")
+        a1, g1, i1, c1, t1 = _inspect_schema()
+        assert expected_admin_cols.issubset(a1)
+        assert expected_geo_cols.issubset(g1)
+        assert expected_0004_indexes.issubset(i1)
+        assert "geom_multipolygon" in a1 and "geom_point" in g1
+        assert len(c1) == 3 and len(t1) == 2
+
+        # 4 & 5. Revertir 0004 -> 0003 y verificar limpieza sin danar PostGIS ni 0003
+        _run_manage("migrate", "establishments", "0003", "--no-input")
+        a2, g2, i2, c2, t2 = _inspect_schema()
+        assert expected_admin_cols.isdisjoint(a2)
+        assert expected_geo_cols.isdisjoint(g2)
+        assert expected_0004_indexes.isdisjoint(i2)
+        assert "geom_multipolygon" in a2 and "geom_point" in g2
+        assert len(c2) == 3 and len(t2) == 2
+
+        # 6 & 7. Reaplicar 0004 y verificar estado final
+        _run_manage("migrate", "establishments", "0004", "--no-input")
+        a3, g3, i3, c3, t3 = _inspect_schema()
+        assert expected_admin_cols.issubset(a3)
+        assert expected_geo_cols.issubset(g3)
+        assert expected_0004_indexes.issubset(i3)
+        assert "geom_multipolygon" in a3 and "geom_point" in g3
+        assert len(c3) == 3 and len(t3) == 2
+    finally:
+        with psycopg.connect(admin_url, autocommit=True) as admin_conn:
+            admin_conn.execute(
+                "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid();",
+                [temp_db],
+            )
+            admin_conn.execute(f'DROP DATABASE IF EXISTS "{temp_db}";')

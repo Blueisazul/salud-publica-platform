@@ -170,7 +170,7 @@ Se conciliaron los **`8` documentos Markdown** del alcance para incorporar [`LOG
 - [docs/audits/F4-readiness-audit.md](./F4-readiness-audit.md) *(Sección 19 actualizada conservando la Sección 18 histórica)*
 - [docs/audits/F4-02-CIERRE-AUDIT.md](./F4-02-CIERRE-AUDIT.md) *(este informe)*
 
-El respaldo documental se prepara en la rama dedicada `docs/f4-02-closure-evidence` (partiendo de `origin/main` `294772a3ef8cd4afb240fc1e4b1d6f588ed3528c`) para someterse a revisión vía Pull Request hacia `main`, sin fusión automática.
+El respaldo documental fue publicado en la rama dedicada `origin/docs/f4-02-closure-evidence` mediante el commit `b6a72808d7d0fd54c034245972f41414b270b3de` (partiendo de `origin/main` `294772a3ef8cd4afb240fc1e4b1d6f588ed3528c`) y sometido a revisión en el [PR `#4`](https://github.com/Blueisazul/salud-publica-platform/pull/4) (CI [`48913746727`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/48913746727) `success`, sin fusión automática; la continuación `F4-03` se encuentra en el [PR `#5`](https://github.com/Blueisazul/salud-publica-platform/pull/5) sobre la rama `feat/f4-03-ign-territorial-integration`; ver [F4-03-ign-territorial-audit.md](./F4-03-ign-territorial-audit.md)).
 
 ---
 
