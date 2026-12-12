@@ -288,3 +288,52 @@ def test_migration_0004_is_strictly_additive_and_depends_on_0003():
     assert len(add_fields) == 11
     assert len(add_indexes) == 2
     assert len(mig_cls.operations) == len(add_fields) + len(add_indexes)
+
+
+@pytest.mark.models
+@pytest.mark.django_db
+def test_validate_ign_territorial_postgis_rejects_sha256_mismatch_and_sqlite(tmp_path: Path):
+    """El validador de los 1,891 poligonos exige SHA-256 valido y PostGIS real (nunca SQLite)."""
+    import hashlib
+
+    from django.core.management.base import CommandError
+
+    zip_file = _build_synthetic_shapefile_zip(
+        tmp_path / "synthetic_val.zip",
+        [
+            {
+                "ubigeo": "010101",
+                "coddep": "01",
+                "dep": "AMAZONAS",
+                "codprov": "01",
+                "prov": "CHACHAPOYAS",
+                "coddist": "01",
+                "dist": "CHACHAPOYAS",
+                "rings": [
+                    [
+                        (-77.90, -6.30),
+                        (-77.80, -6.30),
+                        (-77.80, -6.20),
+                        (-77.90, -6.20),
+                        (-77.90, -6.30),
+                    ]
+                ],
+            }
+        ],
+    )
+    with pytest.raises(CommandError, match="SHA-256"):
+        call_command(
+            "validate_ign_territorial_postgis",
+            zip_path=str(zip_file),
+            expected_sha256="0" * 64,
+            expected_size=0,
+        )
+
+    actual_sha = hashlib.sha256(zip_file.read_bytes()).hexdigest()
+    with pytest.raises(PostgisRequiredError):
+        call_command(
+            "validate_ign_territorial_postgis",
+            zip_path=str(zip_file),
+            expected_sha256=actual_sha,
+            expected_size=zip_file.stat().st_size,
+        )
