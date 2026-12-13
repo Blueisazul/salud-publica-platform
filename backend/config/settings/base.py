@@ -136,6 +136,15 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
+    "DEFAULT_THROTTLE_RATES": {
+        # Referencia de diseno (ux-ui-and-api-contracts.md §5.3): 60 req/min por IP.
+        # Nota: sobre LocMemCache el contador es por proceso; en produccion debe
+        # respaldarse con rate limiting en proxy/edge o cache compartida.
+        "establishments_public": os.environ.get(
+            "SANVIA_ESTABLISHMENTS_THROTTLE_RATE",
+            "60/min",
+        ),
+    },
     "UNAUTHENTICATED_USER": None,
 }
 

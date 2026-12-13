@@ -1031,3 +1031,148 @@ def test_postgis_migration_0004_forward_reverse_and_reapply():
                 [temp_db],
             )
             admin_conn.execute(f'DROP DATABASE IF EXISTS "{temp_db}";')
+
+
+def test_postgis_f4_04_establishments_api_bbox_fts_and_mappable_guards():
+    """Valida F4-04 contra PostgreSQL 17 + PostGIS 3.5 reales:
+    - Bandera SANVIA_PUBLIC_CATALOG_ENABLED=False devuelve 503.
+    - Filtrado espacial PostGIS bbox sobre geom_point (SRID 4326) e indice GiST.
+    - Exclusion estricta de is_mappable=False (DECLARADA_EN_PERU y 160109 NO_COVERAGE).
+    - Integridad GeoJSON y metadatos mapped_count / unmapped_matching_count.
+    - Busqueda PostgreSQL unaccent + FTS spanish + pg_trgm en /api/v1/establishments.
+    - Regresion de is_mappable: ocultar pin limpia geom_point y excluye del mapa.
+    """
+    url = _require_url()
+    script = """
+import hashlib, os, sys, uuid
+from decimal import Decimal
+from pathlib import Path
+
+sys.path.insert(0, str(Path('backend').resolve()))
+os.environ['DJANGO_SETTINGS_MODULE'] = 'config.settings.local'
+os.environ['SANVIA_DB_ENGINE'] = 'postgresql'
+
+import django
+django.setup()
+
+from django.conf import settings
+from django.core.cache import cache
+from django.db import connection
+from django.test import override_settings
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from apps.establishments.models import (
+    Address,
+    AdministrativeArea,
+    Establishment,
+    EstablishmentType,
+    GeographicLocation,
+    Organization,
+)
+from apps.ingestion.models import Evidence, IngestionRun
+from apps.sources.models import Source, SourceResource
+
+assert connection.vendor == 'postgresql'
+assert settings.SANVIA_PUBLIC_CATALOG_ENABLED is False
+cache.clear()
+
+client = APIClient()
+assert client.get('/api/v1/establishments').status_code == 503
+assert client.get('/api/v1/establishments/locations').status_code == 503
+
+suffix = uuid.uuid4().hex[:6]
+now = timezone.now()
+src = Source.objects.create(code=f'CI-API-{suffix}', name='RENIPRESS CI', institution='SUSALUD', license_type=Source.LicenseType.ODC_BY, redistribution_allowed=True)
+res = SourceResource.objects.create(source=src, resource_identifier=f'res-{suffix}', canonical_url=f'https://example.invalid/{suffix}.csv', format=SourceResource.Format.CSV)
+run = IngestionRun.objects.create(source_resource=res, extraction_method='CI_API', run_status=IngestionRun.RunStatus.COMPLETED, finished_at=now)
+org = Organization.objects.create(name=f'MINSA API {suffix}', short_name=f'MINSA{suffix}', sector_type=Organization.SectorType.PUBLICO)
+et = EstablishmentType.objects.create(classification=f'HOSPITAL API {suffix}', facility_type='T', category_code='III-1')
+
+dep_15, _ = AdministrativeArea.objects.get_or_create(ubigeo_code='15', defaults={'level': 'DEP', 'name': 'LIMA'})
+prov_1501, _ = AdministrativeArea.objects.get_or_create(ubigeo_code='1501', defaults={'level': 'PROV', 'name': 'LIMA', 'parent': dep_15})
+dist_150101, _ = AdministrativeArea.objects.get_or_create(ubigeo_code='150101', defaults={'level': 'DIST', 'name': 'LIMA', 'parent': prov_1501})
+
+def create_est(idx, name, ubigeo, area, lat, lon, conf, mappable, visible=True, corrob='MATCH'):
+    cod = f'94{(int(suffix, 16) + idx) % 1000000:06d}'
+    ev = Evidence.objects.create(ingestion_run=run, external_record_id=cod, source_url=res.canonical_url, payload_sha256=hashlib.sha256(cod.encode()).hexdigest())
+    est = Establishment.objects.create(
+        source=src, origin_identifier=cod, cod_ipress=cod, name=name,
+        establishment_type=et, organization=org,
+        operational_status=Establishment.OperationalStatus.ACTIVO,
+        editorial_status=Establishment.EditorialStatus.PUBLICADO if visible else Establishment.EditorialStatus.APROBACION_LOTE,
+        is_publicly_visible=visible, last_verified_at=now if visible else None,
+        primary_evidence=ev,
+    )
+    Address.objects.create(establishment=est, administrative_area=area, ubigeo_raw=ubigeo, address_normalized='AV CI 100', is_current=True, evidence=ev)
+    kw = dict(
+        establishment=est, raw_norte_lat=Decimal(lat), raw_este_lon=Decimal(lon),
+        confidence_state=conf, precision_level=GeographicLocation.PrecisionLevel.EXACTA,
+        corroboration_result=corrob, is_mappable=mappable, is_current=True, evidence=ev,
+    )
+    if conf == GeographicLocation.ConfidenceState.VERIFICADA_MANUALMENTE:
+        kw['validated_lat'] = Decimal(lat)
+        kw['validated_lon'] = Decimal(lon)
+        kw['last_verified_at'] = now
+    loc = GeographicLocation.objects.create(**kw)
+    return est, loc
+
+est_lima, loc_lima = create_est(1, f'HOSPITAL JOSÉ MARÍA LIMA {suffix}', '150101', dist_150101, '-12.0500000', '-77.0500000', GeographicLocation.ConfidenceState.COINCIDENTE_CON_DISTRITO, True)
+est_cusco, _ = create_est(2, f'HOSPITAL CUSCO SUR {suffix}', '080101', None, '-13.5200000', '-71.9700000', GeographicLocation.ConfidenceState.VERIFICADA_MANUALMENTE, True)
+est_unmap, _ = create_est(3, f'POSTA DECLARADA LIMA {suffix}', '150101', dist_150101, '-12.0600000', '-77.0600000', GeographicLocation.ConfidenceState.DECLARADA_EN_PERU, False, corrob='NOT_EVALUATED')
+est_160109, _ = create_est(4, f'PUESTO LEGADO {suffix}', '160109', None, '-3.7275841', '-73.2524870', GeographicLocation.ConfidenceState.DECLARADA_EN_PERU, False, corrob='NO_COVERAGE')
+est_unpub, _ = create_est(5, f'HOSPITAL NO PUBLICADO {suffix}', '150101', dist_150101, '-12.0550000', '-77.0550000', GeographicLocation.ConfidenceState.COINCIDENTE_CON_DISTRITO, True, visible=False)
+
+with override_settings(SANVIA_PUBLIC_CATALOG_ENABLED=True):
+    # 1. Filtrado PostGIS bbox sobre Lima: solo est_lima (excluye cusco fuera de bbox, unmap, 160109 y unpub)
+    r_loc = client.get(f'/api/v1/establishments/locations?bbox=-77.2,-12.2,-76.9,-11.9&q={suffix}')
+    assert r_loc.status_code == 200, r_loc.content
+    j_loc = r_loc.json()
+    assert j_loc['type'] == 'FeatureCollection'
+    assert j_loc['meta']['crs'] == 'EPSG:4326'
+    assert j_loc['meta']['mapped_count'] == 1
+    assert j_loc['meta']['unmapped_matching_count'] == 2  # est_unmap y est_160109
+    assert [f['properties']['cod_ipress'] for f in j_loc['features']] == [est_lima.cod_ipress]
+    assert j_loc['features'][0]['geometry']['coordinates'] == [-77.05, -12.05]
+
+    # 2. Busqueda PostgreSQL unaccent + FTS (sin tilde encuentra 'JOSÉ MARÍA')
+    r_fts = client.get(f'/api/v1/establishments?q=Jose+Maria+{suffix}')
+    assert r_fts.status_code == 200, r_fts.content
+    assert [i['cod_ipress'] for i in r_fts.json()['data']] == [est_lima.cod_ipress]
+
+    # 3. Filtro territorial 160109 en lista devuelve el registro con lat/lon null
+    r_160109 = client.get(f'/api/v1/establishments?ubigeo=160109&q={suffix}')
+    assert r_160109.status_code == 200
+    items_16 = r_160109.json()['data']
+    assert len(items_16) == 1
+    assert items_16[0]['cod_ipress'] == est_160109.cod_ipress
+    assert items_16[0]['location']['is_mappable'] is False
+    assert items_16[0]['location']['lat'] is None
+    assert items_16[0]['location']['lon'] is None
+
+    # 4. Regresion is_mappable: ocultar pin limpia geom_point via trigger y lo excluye del mapa
+    loc_lima.is_mappable = False
+    loc_lima.save()
+    with connection.cursor() as cur:
+        cur.execute('SELECT geom_point IS NULL FROM establishments_geographiclocation WHERE id = %s;', [loc_lima.pk])
+        assert cur.fetchone()[0] is True
+    r_after = client.get(f'/api/v1/establishments/locations?bbox=-77.2,-12.2,-76.9,-11.9&q={suffix}')
+    assert r_after.status_code == 200
+    assert r_after.json()['meta']['mapped_count'] == 0
+    assert r_after.json()['features'] == []
+
+print('POSTGIS_F4_04_API_OK')
+"""
+    env = os.environ.copy()
+    env["SANVIA_POSTGIS_DATABASE_URL"] = url
+    env["SANVIA_DB_ENGINE"] = "postgresql"
+    proc = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=str(REPO_ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert proc.returncode == 0, f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    assert "POSTGIS_F4_04_API_OK" in proc.stdout
