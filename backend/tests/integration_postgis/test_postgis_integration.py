@@ -1077,7 +1077,7 @@ assert connection.vendor == 'postgresql'
 assert settings.SANVIA_PUBLIC_CATALOG_ENABLED is False
 cache.clear()
 
-client = APIClient()
+client = APIClient(HTTP_HOST='127.0.0.1')
 assert client.get('/api/v1/establishments').status_code == 503
 assert client.get('/api/v1/establishments/locations').status_code == 503
 
