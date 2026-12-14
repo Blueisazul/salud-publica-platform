@@ -1,0 +1,38 @@
+/* tokens.css — Capa 1: Primitivos inmutables del Sistema de Diseño SANVIA (docs/design-system/design-tokens.md) */
+:root {
+  --raw-white: #ffffff;
+  --raw-gray-50: #fafafa;
+  --raw-gray-100: #f5f6f7;
+  --raw-gray-200: #e5e7eb;
+  --raw-gray-500: #767e8a;
+  --raw-gray-600: #596270;
+  --raw-gray-700: #4b5563;
+  --raw-ink-950: #121212;
+
+  /* Color principal de identidad visual aprobado (ADR-07 / 2026-12-06) y derivados WCAG 2.2 AA */
+  --raw-brand-primary: #4dc6e2;
+  --raw-brand-primary-hover: #35b3d1;
+  --raw-cyan-ink: #0e6b82;
+  --raw-cyan-ink-hover: #0a5264;
+
+  /* Estados semánticos verificados WCAG 2.2 AA */
+  --raw-blue-50: #eff6ff;
+  --raw-blue-600: #2563eb;
+  --raw-blue-900: #1d4e89;
+
+  --raw-green-50: #f0fdf4;
+  --raw-green-700: #15803d;
+  --raw-green-900: #14532d;
+
+  --raw-amber-50: #fffbeb;
+  --raw-amber-700: #b45309;
+  --raw-amber-900: #7c3e06;
+
+  --raw-red-50: #fef2f2;
+  --raw-red-600: #dc2626;
+  --raw-red-900: #991b1b;
+
+  --raw-slate-100: #f1f5f9;
+  --raw-slate-500: #64748b;
+  --raw-slate-700: #475569;
+}
