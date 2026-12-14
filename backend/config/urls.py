@@ -1,12 +1,13 @@
-"""Enrutamiento raiz del backend SANVIA (Fase F3).
+"""Enrutamiento raiz del backend SANVIA (Fases F3–F4).
 
-En este bloque no se publican catalogos ciudadanos; solo se expone el endpoint
-minimo de salud tecnica del servicio y el backoffice administrativo aislado.
+Expone el endpoint tecnico de salud, el backoffice administrativo aislado y
+los endpoints de consulta de solo lectura `/api/v1/establishments*` (F4-04),
+estrictamente bloqueados (503 RFC 7807) mientras SANVIA_PUBLIC_CATALOG_ENABLED=False.
 """
 
 from django.conf import settings
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -32,4 +33,5 @@ class HealthCheckView(APIView):
 urlpatterns = [
     path(settings.SANVIA_ADMIN_URL, admin.site.urls),
     path("api/v1/health/", HealthCheckView.as_view(), name="api-v1-health"),
+    path("api/v1/", include("apps.establishments.api_urls")),
 ]
