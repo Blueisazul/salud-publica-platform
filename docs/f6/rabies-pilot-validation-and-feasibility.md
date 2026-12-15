@@ -8,7 +8,7 @@
 
 ## 1. Matriz de validación profesional y gobernanza (Entregable 9)
 
-Ninguna de las revisiones siguientes ha sido ejecutada todavía. **No se simula aprobación clínica ni legal.** Esta matriz constituye el paquete documental base para solicitar revisión a profesionales competentes y habilitados:
+Ninguna de las revisiones siguientes ha sido ejecutada todavía. **No se simula aprobación clínica ni legal.** Esta matriz resume el paquete documental y remite a los `5` expedientes completos independientes en [professional-validation-dossiers.md](./professional-validation-dossiers.md) (con los `10` campos obligatorios de auditoría, todos en estado `PENDIENTE`), complementados por la auditoría de privacidad [privacy-and-compliance-audit.md](./privacy-and-compliance-audit.md) y el borrador arquitectónico [ADR-12-configurable-guidance-procedures.md](../decisions/ADR-12-configurable-guidance-procedures.md) (`BORRADOR — NO APROBADO`):
 
 | Dominio de revisión | Cuestiones obligatorias a validar | Perfil profesional requerido | Evidencia requerida para aprobar | Estado actual |
 | :--- | :--- | :--- | :--- | :---: |

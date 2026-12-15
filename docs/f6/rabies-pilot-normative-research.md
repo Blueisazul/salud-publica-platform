@@ -33,6 +33,29 @@ flowchart LR
 
 ---
 
+## 1B. Matriz de concordancia normativa (Objetivo 1 — `9` columnas)
+
+| Norma | Fuente | Publicación | Modificación | Texto original (numeral/alcance) | Texto aplicable (cotejo literal) | Vigencia (evidencia y consulta) | Incertidumbre | Revisión |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **`RM N.° 024-2017/MINSA`** — Aprueba `NTS N.° 131-MINSA/2017/DGIESP` | MINSA (`gob.pe/institucion/minsa/normas-legales`, CDC Perú `dge.gob.pe`) | `2017-01-17` (Diario Oficial El Peruano / portal MINSA) | Modificada por `RM N.° 1176-2023-MINSA` (numerales `6.2.1` y `6.2.4`) | Norma técnica integral sobre vigilancia, prevención y control de rabia humana (incl. medidas inmediatas, evaluación de exposición, observación animal y profilaxis) | **`NO COTEJADO LITERALMENTE`** *(falta descarga verificada del PDF oficial original)* | **`PENDIENTE DE VERIFICACIÓN`** (`2026-12-15`; sin derogatoria detectada en búsqueda pública, pero sin verificación en SPIJ) | Posibles modificatorias o anexos operativos `2024–2026` no indexados en búsqueda abierta | `PENDIENTE` — Revisor normativo (Expediente 3) |
+| **`RM N.° 1176-2023-MINSA`** — Modifica `NTS N.° 131-MINSA/2017/DGIESP` | MINSA (`gob.pe/institucion/minsa/normas-legales`, `busquedas.elperuano.pe`) | `2023-12-30` (Diario Oficial El Peruano) | Modifica numerales `6.2.1` y `6.2.4` de la `NTS N.° 131-MINSA/2017/DGIESP` | Numerales `6.2.1` y `6.2.4` originales (vacunas antirrábicas humanas y esquemas postexposición 2017) | **`NO COTEJADO LITERALMENTE`** *(referencias secundarias señalan actualización de vía intradérmica y esquemas postexposición, pero el texto oficial literal no se obtuvo)* | **`PENDIENTE DE VERIFICACIÓN`** (`2026-12-15`) | Redacción literal exacta de los numerales `6.2.1` y `6.2.4` y posibles anexos técnicos | `PENDIENTE` — Revisor normativo y médico (Expedientes 1 y 3) |
+| **Tríada preventiva de la rabia** (comunicación ciudadana) | MINSA (`https://www.gob.pe/minsa`) | Comunicaciones oficiales continuas (`2023–2026`) | N/A | 1) Lavar herida con abundante agua y jabón (>= 10 min); 2) Identificar al animal; 3) Acudir al establecimiento de salud | Referencia divulgativa oficial verificada en portal `gob.pe` (`2026-12-15`); no equivale a texto legal vinculante | **Informativa oficial** (`2026-12-15`) | Exactitud de tiempos y lenguaje bajo escenarios especiales (`EXC-01`–`EXC-09`) | `PENDIENTE` — Revisores médico, zoonosis y accesibilidad (Expedientes 1, 2 y 5) |
+| **`Ley N.° 29733` + `D.S. N.° 016-2024-JUS`** | Congreso / MINJUSDH (`https://www.gob.pe/minjus`) | `D.S. 016-2024-JUS`: publ. `2024-11-30`, vigente desde `2025-03-30` | Deroga y reemplaza al reglamento anterior `D.S. N.° 003-2013-JUS` | Marco de datos personales y datos sensibles de salud | Verificado marco general: datos de salud = datos sensibles, consentimiento expreso, posible ODP prioritario, reporte ANPD en `48 h` | **Vigente** (`2026-12-15`, verificación referencial; cotejo jurídico pendiente) | Alcance exacto sobre registros efímeros en navegador y logs de proxy/CDN | `PENDIENTE` — Revisor legal/privacidad (Expediente 4) |
+
+---
+
+## 1C. Informe de fuentes no accesibles y limitaciones (`2026-12-15`)
+
+Comprobación HTTP directa realizada con `User-Agent: SANVIA-Bot/0.1` el `2026-12-15`:
+
+| Fuente primaria inspeccionada | Resultado técnico observado | Limitación documentada | Acción de gobernanza |
+| :--- | :--- | :--- | :--- |
+| **SPIJ (`https://spij.minjus.gob.pe/`)** | `HTTP 200`, cascarón SPA JavaScript (`<title>/</title>`) sin texto normativo estático accesible por cliente HTTP | Requiere sesión interactiva / consulta jurídica humana para validar texto consolidado vigente | Mantener vigencia consolidada en `PENDIENTE DE VERIFICACIÓN` hasta cotejo humano en SPIJ |
+| **El Peruano (`https://busquedas.elperuano.pe/`)** | `HTTP 200` → redirige a `?ci=full&fecha=20261215` (aplicación SPA) | Sin descarga directa automatizada de ediciones históricas desde cliente HTTP simple | Cotejar manualmente la publicación de `2017-01-17` y `2023-12-30` |
+| **Gob.pe MINSA (`https://www.gob.pe/institucion/minsa/normas-legales`)** | Listado dinámico JS; una URL numérica sugerida por búsqueda web (`.../5053641-...`) redirigió a una resolución municipal no relacionada (`muniasia`) y fue **descartada** | Sin descarga de PDF oficial verificado ni cálculo de `SHA-256` en este bloque | Prohibido citar URLs sin verificación HTTP directa; el revisor normativo deberá adjuntar los PDFs oficiales canónicos y sus hashes `SHA-256` fuera de Git |
+
+---
+
 ## 2. Matriz de evidencia y trazabilidad (Entregable 3)
 
 Separa rigurosamente: **(a) fuente**, **(b) resumen informativo**, **(c) interpretación técnica**, **(d) recomendación ciudadana propuesta**, **(e) validación profesional** y **(f) aprobación para publicación**.
