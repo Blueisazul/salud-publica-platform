@@ -34,4 +34,5 @@ urlpatterns = [
     path(settings.SANVIA_ADMIN_URL, admin.site.urls),
     path("api/v1/health/", HealthCheckView.as_view(), name="api-v1-health"),
     path("api/v1/", include("apps.establishments.api_urls")),
+    path("api/v1/", include("apps.documents.api_urls")),
 ]

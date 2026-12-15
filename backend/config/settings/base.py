@@ -144,6 +144,10 @@ REST_FRAMEWORK = {
             "SANVIA_ESTABLISHMENTS_THROTTLE_RATE",
             "60/min",
         ),
+        "documents_public": os.environ.get(
+            "SANVIA_DOCUMENTS_THROTTLE_RATE",
+            "60/min",
+        ),
     },
     "UNAUTHENTICATED_USER": None,
 }
