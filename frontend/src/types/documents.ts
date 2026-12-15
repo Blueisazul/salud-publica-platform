@@ -80,6 +80,7 @@ export interface DocumentRelationshipItem {
 export interface DocumentDetail extends DocumentListItem {
   organization_name: string;
   version: DocumentVersionPublic | null;
+  versions: DocumentVersionPublic[];
   official_sources: DocumentOfficialSource[];
   relationships: {
     outgoing: DocumentRelationshipItem[];
@@ -176,19 +177,26 @@ export function sanitizeDocumentDetail(raw: Record<string, unknown>): DocumentDe
     };
   };
 
+  const mapVersion = (v: Record<string, unknown>): DocumentVersionPublic => ({
+    version_label: String(v.version_label ?? ""),
+    captured_at: typeof v.captured_at === "string" ? v.captured_at : null,
+    extraction_method: String(v.extraction_method ?? ""),
+    file_sha256: typeof v.file_sha256 === "string" ? v.file_sha256 : null,
+    summary_plain_language:
+      typeof v.summary_plain_language === "string" ? v.summary_plain_language : null,
+  });
+
+  const rawVersions = Array.isArray(raw.versions)
+    ? raw.versions.map((entry) => mapVersion((entry ?? {}) as Record<string, unknown>))
+    : ver
+      ? [mapVersion(ver)]
+      : [];
+
   return {
     ...base,
     organization_name: String(raw.organization_name ?? ""),
-    version: ver
-      ? {
-          version_label: String(ver.version_label ?? ""),
-          captured_at: typeof ver.captured_at === "string" ? ver.captured_at : null,
-          extraction_method: String(ver.extraction_method ?? ""),
-          file_sha256: typeof ver.file_sha256 === "string" ? ver.file_sha256 : null,
-          summary_plain_language:
-            typeof ver.summary_plain_language === "string" ? ver.summary_plain_language : null,
-        }
-      : null,
+    version: ver ? mapVersion(ver) : null,
+    versions: rawVersions,
     official_sources: sources.map((entry) => {
       const s = (entry ?? {}) as Record<string, unknown>;
       return {

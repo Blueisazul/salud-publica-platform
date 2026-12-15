@@ -27,6 +27,7 @@ const props = withDefaults(
 const form = reactive<{
   q: string;
   institution: string;
+  subject: string;
   document_type: DocumentType | "";
   validity_status: ValidityStatus | "";
   include_superseded: boolean;
@@ -34,6 +35,7 @@ const form = reactive<{
 }>({
   q: "",
   institution: "",
+  subject: "",
   document_type: "",
   validity_status: "",
   include_superseded: false,
@@ -59,6 +61,7 @@ async function fetchDocuments(page = 1): Promise<void> {
       {
         q: form.q.trim(),
         institution: form.institution.trim(),
+        subject: form.subject.trim(),
         document_type: form.document_type,
         validity_status: form.validity_status,
         include_superseded: form.include_superseded,
@@ -92,6 +95,7 @@ async function fetchDocuments(page = 1): Promise<void> {
 function handleReset(): void {
   form.q = "";
   form.institution = "";
+  form.subject = "";
   form.document_type = "";
   form.validity_status = "";
   form.include_superseded = false;
@@ -172,6 +176,36 @@ onBeforeUnmount(() => {
               {{ v }}
             </option>
           </select>
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="doc-institution" class="block text-sm font-semibold text-text-primary">
+            Institución emisora
+          </label>
+          <input
+            id="doc-institution"
+            v-model="form.institution"
+            type="text"
+            maxlength="150"
+            :disabled="loading"
+            placeholder="Ej. MINSA, SUSALUD"
+            class="mt-1 block w-full rounded-lg border border-border-strong bg-surface-base px-3 py-2 text-sm text-text-primary"
+          />
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="doc-subject" class="block text-sm font-semibold text-text-primary">
+            Materia o tema sanitario
+          </label>
+          <input
+            id="doc-subject"
+            v-model="form.subject"
+            type="text"
+            maxlength="80"
+            :disabled="loading"
+            placeholder="Ej. vacunacion, atencion_primaria"
+            class="mt-1 block w-full rounded-lg border border-border-strong bg-surface-base px-3 py-2 text-sm text-text-primary"
+          />
         </div>
       </div>
 

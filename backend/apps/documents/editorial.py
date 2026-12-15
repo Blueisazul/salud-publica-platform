@@ -106,6 +106,7 @@ class DocumentEditorialService:
         pdf_url: str = "",
         redistribution_policy: str = DocumentSource.RedistributionPolicy.METADATA_AND_LINK,
         last_http_status: int | None = None,
+        idempotent: bool = False,
     ) -> tuple[Document, DocumentVersion, DocumentSource, bool]:
         """Registra un documento nuevo o agrega una nueva version historica sin sobrescribir previas."""
         clean_actor = _assert_actor(actor)
@@ -113,6 +114,7 @@ class DocumentEditorialService:
         clean_title = (title or "").strip()
         clean_version = (version_label or "").strip()
         clean_url = (official_url or "").strip()
+        clean_sha = (file_sha256 or "").strip()
 
         if not clean_norm:
             raise ValidationError({"norm_number": "El numero de norma es obligatorio."})
@@ -148,7 +150,15 @@ class DocumentEditorialService:
             document.save()
         else:
             assert document is not None
-            if document.versions.filter(version_label=clean_version).exists():
+            existing_version = document.versions.filter(version_label=clean_version).first()
+            if existing_version is not None:
+                existing_source = existing_version.sources.filter(official_url=clean_url).first()
+                if (
+                    idempotent
+                    and existing_source is not None
+                    and existing_version.file_sha256 == clean_sha
+                ):
+                    return document, existing_version, existing_source, False
                 raise ValidationError(
                     {
                         "version_label": (

@@ -74,6 +74,15 @@ const SYNTHETIC_DOC_DETAIL_SUPERSEDED: DocumentDetailResponse = {
       file_sha256: null,
       summary_plain_language: "Resumen ficticio de norma historica.",
     },
+    versions: [
+      {
+        version_label: "v1",
+        captured_at: "2026-12-01T00:00:00Z",
+        extraction_method: "HTML_METADATA",
+        file_sha256: null,
+        summary_plain_language: "Resumen ficticio de norma historica.",
+      },
+    ],
     official_sources: [
       {
         official_url: "https://www.gob.pe/institucion/minsa/normas-legales/100",
@@ -84,7 +93,20 @@ const SYNTHETIC_DOC_DETAIL_SUPERSEDED: DocumentDetailResponse = {
         last_checked_at: "2026-12-10T00:00:00Z",
       },
     ],
-    relationships: { outgoing: [], incoming: [] },
+    relationships: {
+      outgoing: [],
+      incoming: [
+        {
+          relation_type: "SUSTITUYE",
+          document_id: 101,
+          norm_number: "RM 500-2026-MINSA-FIX",
+          title: "Norma Ficticia de Vigencia No Verificada",
+          validity_status: "NO_VERIFICADA",
+          effective_date: "2026-12-01",
+          verified: true,
+        },
+      ],
+    },
     provenance: {
       source_code: "SRC-04",
       source_name: "Gob.pe / MINSA (Fixture)",
@@ -178,6 +200,9 @@ describe("Normative Library (F5)", () => {
     await flushPromises();
 
     expect(wrapper.text()).toContain("DOCUMENTO SUSTITUIDO — NO VIGENTE");
+    expect(wrapper.text()).toContain("Historial de versiones registradas");
+    expect(wrapper.text()).toContain("Relaciones normativas documentadas");
+    expect(wrapper.text()).toContain("SUSTITUYE");
     expect(wrapper.text()).toContain("Consultar documento sucesor vigente");
     expect(wrapper.text()).toContain("estrictamente informativa");
 

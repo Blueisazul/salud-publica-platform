@@ -148,6 +148,25 @@ def test_editorial_registration_versioning_dates_nulls_relationships_and_publica
             actor="curador-1",
         )
 
+    # 3b. Idempotencia explicita con mismos metadatos evita duplicar versiones
+    doc_idem, v1_idem, _src_idem, created_idem = DocumentEditorialService.register_or_version_document(
+        organization=org,
+        norm_number="RM 100-2026-MINSA-FIX",
+        title="Norma tecnica ficticia de prevencion sanitaria",
+        document_type=Document.DocumentType.RM,
+        version_label="2026-12-01",
+        evidence=evidence,
+        source_resource=resource,
+        official_url="https://www.gob.pe/institucion/minsa/normas-legales/100",
+        actor="curador-1",
+        file_sha256="b" * 64,
+        idempotent=True,
+    )
+    assert created_idem is False
+    assert doc_idem.pk == doc.pk
+    assert v1_idem.pk == v1.pk
+    assert doc.versions.count() == 1
+
     # 4. Nueva version conserva historial previo
     doc_same, v2, _src2, created_second = DocumentEditorialService.register_or_version_document(
         organization=org,
@@ -314,6 +333,8 @@ def test_documents_api_list_detail_superseded_whitelist_errors_and_n_plus_1(djan
     det_old = r_det_old.json()["data"]
     assert det_old["superseded_warning"] == Document.SUPERSEDED_WARNING_TEXT
     assert det_old["requires_noindex"] is True
+    assert len(det_old["versions"]) == 1
+    assert det_old["versions"][0]["version_label"] == "v1"
     assert len(det_old["relationships"]["incoming"]) == 1
     assert det_old["relationships"]["incoming"][0]["relation_type"] == "SUSTITUYE"
 

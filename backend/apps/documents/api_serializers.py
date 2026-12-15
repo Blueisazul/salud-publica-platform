@@ -102,6 +102,7 @@ class DocumentDetailSerializer(DocumentListItemSerializer):
 
     organization_name = serializers.SerializerMethodField()
     version = serializers.SerializerMethodField()
+    versions = serializers.SerializerMethodField()
     official_sources = serializers.SerializerMethodField()
     relationships = serializers.SerializerMethodField()
     provenance = serializers.SerializerMethodField()
@@ -110,10 +111,7 @@ class DocumentDetailSerializer(DocumentListItemSerializer):
     def get_organization_name(self, obj: Document) -> str:
         return obj.organization.name if obj.organization_id else ""
 
-    def get_version(self, obj: Document) -> dict[str, Any] | None:
-        ver = _get_latest_version(obj)
-        if ver is None:
-            return None
+    def _serialize_version(self, ver: DocumentVersion) -> dict[str, Any]:
         return {
             "version_label": ver.version_label,
             "captured_at": ver.captured_at.isoformat() if ver.captured_at else None,
@@ -121,6 +119,15 @@ class DocumentDetailSerializer(DocumentListItemSerializer):
             "file_sha256": ver.file_sha256 or None,
             "summary_plain_language": ver.summary_plain_language or None,
         }
+
+    def get_version(self, obj: Document) -> dict[str, Any] | None:
+        ver = _get_latest_version(obj)
+        return self._serialize_version(ver) if ver is not None else None
+
+    def get_versions(self, obj: Document) -> list[dict[str, Any]]:
+        prefetched = getattr(obj, "prefetched_versions", None)
+        all_versions = list(prefetched) if prefetched is not None else list(obj.versions.all())
+        return [self._serialize_version(v) for v in all_versions]
 
     def get_official_sources(self, obj: Document) -> list[dict[str, Any]]:
         sources = _get_version_sources(_get_latest_version(obj))

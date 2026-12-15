@@ -152,6 +152,67 @@ onBeforeUnmount(() => {
       </section>
 
       <section
+        v-if="detail.versions && detail.versions.length > 0"
+        aria-labelledby="doc-versions"
+        class="space-y-3 border-t border-border-subtle pt-4"
+      >
+        <h2 id="doc-versions" class="text-lg font-bold text-text-primary">
+          Historial de versiones registradas
+        </h2>
+        <ul class="space-y-2 text-sm" role="list">
+          <li
+            v-for="(ver, idx) in detail.versions"
+            :key="`${ver.version_label}-${idx}`"
+            class="rounded-lg border border-border-subtle bg-surface-subtle px-3 py-2 text-xs text-text-secondary"
+          >
+            <strong class="text-text-primary">{{ ver.version_label }}</strong>
+            · Captura: {{ formatIsoDate(ver.captured_at) }}
+            · Método: {{ ver.extraction_method }}
+          </li>
+        </ul>
+      </section>
+
+      <section
+        v-if="detail.relationships.outgoing.length > 0 || detail.relationships.incoming.length > 0"
+        aria-labelledby="doc-relationships"
+        class="space-y-3 border-t border-border-subtle pt-4"
+      >
+        <h2 id="doc-relationships" class="text-lg font-bold text-text-primary">
+          Relaciones normativas documentadas
+        </h2>
+        <ul class="space-y-2 text-sm" role="list">
+          <li
+            v-for="(rel, idx) in detail.relationships.outgoing"
+            :key="`out-${rel.document_id}-${idx}`"
+            class="text-xs text-text-secondary"
+          >
+            <strong class="text-text-primary">{{ rel.relation_type }}</strong> →
+            <RouterLink
+              :to="{ name: 'document-detail', params: { id: String(rel.document_id) } }"
+              class="font-semibold text-link-default underline underline-offset-4 hover:text-link-hover"
+            >
+              {{ rel.norm_number }} — {{ rel.title }}
+            </RouterLink>
+            <span v-if="rel.verified"> (verificada)</span>
+          </li>
+          <li
+            v-for="(rel, idx) in detail.relationships.incoming"
+            :key="`in-${rel.document_id}-${idx}`"
+            class="text-xs text-text-secondary"
+          >
+            <RouterLink
+              :to="{ name: 'document-detail', params: { id: String(rel.document_id) } }"
+              class="font-semibold text-link-default underline underline-offset-4 hover:text-link-hover"
+            >
+              {{ rel.norm_number }} — {{ rel.title }}
+            </RouterLink>
+            → <strong class="text-text-primary">{{ rel.relation_type }}</strong> esta norma
+            <span v-if="rel.verified"> (verificada)</span>
+          </li>
+        </ul>
+      </section>
+
+      <section
         v-if="detail.official_sources.length > 0"
         aria-labelledby="doc-sources"
         class="space-y-3 border-t border-border-subtle pt-4"
