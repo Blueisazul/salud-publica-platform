@@ -1181,7 +1181,7 @@ print('POSTGIS_F4_04_API_OK')
 @pytest.mark.postgis
 def test_postgis_f5_documents_fts_unaccent_trgm_and_superseded_guards():
     """Valida en PostgreSQL 17 real la API F5 (/api/v1/documents*) con FTS espanol + unaccent + pg_trgm."""
-    url = _require_postgis_database_url()
+    url = _require_url()
     script = """
 import os, sys, uuid
 from datetime import date
