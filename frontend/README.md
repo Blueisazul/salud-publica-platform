@@ -9,7 +9,7 @@ Aplicación ciudadana independiente del directorio de establecimientos sanitario
 | Paquete | Rol | Licencia |
 | :--- | :--- | :--- |
 | `vue` (`^3.5`) | Framework reactivo UI | `MIT` |
-| `vue-router` (`^4.5`) | Rutas estables (`/`, `/directorio/:codIpress`) | `MIT` |
+| `vue-router` (`^4.5`) | Rutas estables (`/`, `/directorio/:codIpress`, `/normativa`, `/normativa/:id`) | `MIT` |
 | `maplibre-gl` (`^5.1`) | Renderizador cartográfico vectorial desacoplado | `BSD-3-Clause` |
 | `pmtiles` (`^4.3`) | Protocolo `pmtiles://` sobre `HTTP Range` | `BSD-3-Clause` |
 | `@protomaps/basemaps` (`^5.7`) | Estilos base vectoriales para `PMTiles` | `BSD-3-Clause` |

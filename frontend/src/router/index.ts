@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router";
 import DirectoryView from "../views/DirectoryView.vue";
+import DocumentDetailView from "../views/DocumentDetailView.vue";
 import EstablishmentDetailView from "../views/EstablishmentDetailView.vue";
+import NormativeLibraryView from "../views/NormativeLibraryView.vue";
 
 export const routes: RouteRecordRaw[] = [
   {
@@ -19,6 +21,19 @@ export const routes: RouteRecordRaw[] = [
     component: EstablishmentDetailView,
     props: true,
     meta: { title: "Ficha de Establecimiento — SANVIA" },
+  },
+  {
+    path: "/normativa",
+    name: "normative-library",
+    component: NormativeLibraryView,
+    meta: { title: "Biblioteca Normativa Sanitaria — SANVIA" },
+  },
+  {
+    path: "/normativa/:id",
+    name: "document-detail",
+    component: DocumentDetailView,
+    props: true,
+    meta: { title: "Ficha Documental — SANVIA" },
   },
 ];
 

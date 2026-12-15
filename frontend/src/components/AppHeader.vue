@@ -45,6 +45,12 @@ import { RouterLink } from "vue-router";
         >
           Directorio
         </RouterLink>
+        <RouterLink
+          to="/normativa"
+          class="text-link-default underline underline-offset-4 hover:text-link-hover"
+        >
+          Biblioteca normativa
+        </RouterLink>
       </nav>
     </div>
 

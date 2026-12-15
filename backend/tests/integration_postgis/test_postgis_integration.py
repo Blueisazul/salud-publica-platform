@@ -1176,3 +1176,135 @@ print('POSTGIS_F4_04_API_OK')
     )
     assert proc.returncode == 0, f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
     assert "POSTGIS_F4_04_API_OK" in proc.stdout
+
+
+@pytest.mark.postgis
+def test_postgis_f5_documents_fts_unaccent_trgm_and_superseded_guards():
+    """Valida en PostgreSQL 17 real la API F5 (/api/v1/documents*) con FTS espanol + unaccent + pg_trgm."""
+    url = _require_url()
+    script = """
+import os, sys, uuid
+from datetime import date
+sys.path.insert(0, os.path.abspath('backend'))
+os.environ['DJANGO_SETTINGS_MODULE'] = 'config.settings.local'
+import django
+django.setup()
+from django.test import override_settings
+from rest_framework.test import APIClient
+from apps.documents.editorial import DocumentEditorialService
+from apps.documents.models import Document
+from apps.establishments.models import Organization
+from apps.ingestion.models import Evidence, IngestionRun
+from apps.sources.models import Source, SourceResource
+
+suffix = uuid.uuid4().hex[:6]
+org = Organization.objects.create(
+    name=f'MINSA PG F5 {suffix}',
+    short_name=f'M5{suffix}',
+    sector_type=Organization.SectorType.PUBLICO,
+)
+src = Source.objects.create(
+    code=f'SRC-04-PG-{suffix}',
+    name='Gob.pe MINSA PG',
+    institution='MINSA',
+    license_type=Source.LicenseType.ART_9B_DL822,
+)
+res = SourceResource.objects.create(
+    source=src,
+    resource_identifier=f'normas-{suffix}',
+    canonical_url=f'https://www.gob.pe/minsa/normas/{suffix}',
+    format=SourceResource.Format.HTML,
+)
+run = IngestionRun.objects.create(
+    source_resource=res,
+    run_status=IngestionRun.RunStatus.COMPLETED,
+)
+ev = Evidence.objects.create(
+    ingestion_run=run,
+    external_record_id=f'gobpe-pg-{suffix}',
+    source_url=f'https://www.gob.pe/minsa/normas/{suffix}/1',
+    payload_sha256='c' * 64,
+)
+
+with override_settings(SANVIA_PUBLIC_CATALOG_ENABLED=True):
+    doc_new, _, _, _ = DocumentEditorialService.register_or_version_document(
+        organization=org,
+        norm_number=f'RM-500-{suffix}',
+        title=f'Norma Técnica de Atención Odontológica Integral {suffix}',
+        document_type=Document.DocumentType.RM,
+        version_label='v1',
+        evidence=ev,
+        source_resource=res,
+        official_url=f'https://www.gob.pe/minsa/normas/{suffix}/500',
+        actor='pg-test',
+        published_at=date(2026, 7, 1),
+    )
+    DocumentEditorialService.classify_document(document=doc_new, actor='pg-test', subject_tags=['odontologia'])
+    _, rev = DocumentEditorialService.record_validity_review(
+        document=doc_new,
+        reviewer_user_id='pg-reviewer',
+        validity_status=Document.ValidityStatus.VIGENTE,
+        review_status=Document.ReviewStatus.APROBADO_PUBLICACION,
+        notes='Verificado en PostgreSQL real',
+    )
+    DocumentEditorialService.publish_document(document=doc_new, actor='pg-test')
+
+    doc_old, _, _, _ = DocumentEditorialService.register_or_version_document(
+        organization=org,
+        norm_number=f'RM-100-{suffix}',
+        title=f'Norma Anterior Odontológica {suffix}',
+        document_type=Document.DocumentType.RM,
+        version_label='v1',
+        evidence=ev,
+        source_resource=res,
+        official_url=f'https://www.gob.pe/minsa/normas/{suffix}/100',
+        actor='pg-test',
+        published_at=date(2021, 1, 1),
+    )
+    DocumentEditorialService.classify_document(document=doc_old, actor='pg-test', subject_tags=['odontologia'])
+    DocumentEditorialService.record_validity_review(
+        document=doc_old,
+        reviewer_user_id='pg-reviewer',
+        validity_status=Document.ValidityStatus.DEROGADA,
+        review_status=Document.ReviewStatus.APROBADO_PUBLICACION,
+        notes='Sustituida por RM-500',
+    )
+    DocumentEditorialService.supersede_document(
+        document=doc_old,
+        successor=doc_new,
+        actor='pg-test',
+        evidence_note='Derogada por RM-500',
+        verified_by_review=rev,
+    )
+
+    client = APIClient(HTTP_HOST='127.0.0.1')
+    # Busqueda sin tildes usando sanvia_unaccent + FTS spanish + pg_trgm
+    r = client.get(f'/api/v1/documents?q=Atencion+Odontologica+{suffix}')
+    assert r.status_code == 200, r.content
+    data = r.json()['data']
+    assert len(data) == 1
+    assert data[0]['norm_number'] == f'RM-500-{suffix}'
+
+    # include_superseded=true + X-Robots-Tag noindex en detalle historico
+    r_sup = client.get(f'/api/v1/documents?q=Odontologica+{suffix}&include_superseded=true')
+    assert r_sup.status_code == 200
+    assert len(r_sup.json()['data']) == 2
+    r_old = client.get(f'/api/v1/documents/{doc_old.pk}')
+    assert r_old.status_code == 200
+    assert r_old['X-Robots-Tag'] == 'noindex'
+
+print('POSTGIS_F5_DOCUMENTS_FTS_OK')
+"""
+    env = os.environ.copy()
+    env["SANVIA_POSTGIS_DATABASE_URL"] = url
+    env["SANVIA_DB_ENGINE"] = "postgresql"
+    proc = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=str(REPO_ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert proc.returncode == 0, f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    assert "POSTGIS_F5_DOCUMENTS_FTS_OK" in proc.stdout
