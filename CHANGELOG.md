@@ -16,7 +16,9 @@ Este archivo registra cronológicamente los hitos relevantes del proyecto siguie
 - **Note**
   - Sin cambios de código, `0` dependencias nuevas, `0` migraciones nuevas, `0` datos personales recopilados y `SANVIA_PUBLIC_CATALOG_ENABLED = False` intacto.
 
-### Fase F5 — Núcleo de la biblioteca documental y normativa (`2026-12-14`, `IMPLEMENTADA, PENDIENTE DE VALIDACIÓN CI / MERGE`)
+### Fase F5 — Núcleo de la biblioteca documental y normativa (`2026-12-14` / `2026-12-15`, [PR `#13`](https://github.com/Blueisazul/salud-publica-platform/pull/13) `3a21ca9`, **`COMPLETADA Y VERIFICADA`**)
+- **Verified**
+  - Fusión de [PR `#13`](https://github.com/Blueisazul/salud-publica-platform/pull/13) en `origin/main` (`3a21ca92de044989c128dd51cbe6d744ee79e8ba`, `2026-12-15T13:42:11Z`) y auditoría post-merge documentada en [docs/audits/F5-post-merge-closure-audit.md](./docs/audits/F5-post-merge-closure-audit.md): CI post-merge backend [`49553860839`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/49553860839) (`83 passed, 2 skipped` + **`10/10` `@pytest.mark.postgis` `PASSED`** incluida `test_postgis_f5_documents_fts_unaccent_trgm_and_superseded_guards`) y CI post-merge frontend [`49553860745`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/49553860745) (`eslint`, `vue-tsc`, `19/19` Vitest + `axe-core`, `vite build`).
 - **Added**
   - [backend/apps/documents/admin.py](./backend/apps/documents/admin.py): endurecimiento en solo lectura (`StrictlyReadOnlyGovernanceAdmin`) sobre `Document`, `DocumentVersion`, `DocumentSource` y `NormativeRelationship`, cerrando el bypass de edición directa en Django Admin.
   - [backend/apps/documents/editorial.py](./backend/apps/documents/editorial.py): `DocumentEditorialService` con registro y versionado no destructivo, validación de fechas (`effective_from >= published_at`), conservación de metadatos nulos, clasificación, revisión humana de vigencia (`Review` + `AuditEvent`), relaciones normativas con evidencia y compuerta `SANVIA_PUBLIC_CATALOG_ENABLED = False`.
