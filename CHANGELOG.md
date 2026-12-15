@@ -4,6 +4,15 @@ Este archivo registra cronológicamente los hitos relevantes del proyecto siguie
 
 ## [Unreleased]
 
+### Fase F4 — Cierre cartográfico reproducible `peru.pmtiles` (`2026-12-15`, generación y validación `COMPLETADA Y VERIFICADA`; alojamiento/publicación `PENDIENTE`)
+- **Added**
+  - [scripts/cartography/build_peru_pmtiles.py](./scripts/cartography/build_peru_pmtiles.py): generador y validador reproducible del extracto compacto `peru.pmtiles` (`<25 MiB`) sobre builds públicos Protomaps/OSM (`20261215.pmtiles`, `ODbL 1.0`, estrictamente separado de RENIPRESS/IGN `ODC-By 1.0`) mediante `protomaps/go-pmtiles v1.31.2` (`BSD-3-Clause`), escribiendo artefacto y manifiesto JSON fuera de Git (`backend/var/cartography/`).
+  - [docs/audits/F4-pmtiles-cartography-audit.md](./docs/audits/F4-pmtiles-cartography-audit.md): auditoría cartográfica, gobernanza de licencias, evidencia de validación (`23,408,755` B = `22.3243 MiB`, `SHA-256: ce1b7671f9e244872343ceda8c48bbbe59e769cbb8a49dbdd8ea097295f3932c`, `z0–z10`, Perú completo `[-81.4, -18.4, -68.6, 0.05]`, `9` capas Protomaps v4, `5/5` teselas MVT reales verificadas) y evaluación de alojamiento en `Cloudflare Pages` (`ADR-08`, US\$0 sin tarjeta).
+- **Changed**
+  - [frontend/src/components/EstablishmentMap.vue](./frontend/src/components/EstablishmentMap.vue) y [frontend/tests/pmtilesAdapter.spec.ts](./frontend/tests/pmtilesAdapter.spec.ts): manejo asíncrono `mapInstance.on("error", ...)` para degradación limpia a vista lista ante fallos de carga PMTiles y prueba de contrato `buildPmtilesStyle` (`20/20` pruebas Vitest + `axe-core`, `lint`, `typecheck` y `vite build` en verde).
+- **Note**
+  - `0` dependencias nuevas, `0` migraciones nuevas, `peru.pmtiles` no publicado ni subido a Git, `SANVIA_PUBLIC_CATALOG_ENABLED = False` intacto y `F4` continúa `PARCIAL`.
+
 ### Fase F5 — Núcleo de la biblioteca documental y normativa (`2026-12-14` / `2026-12-15`, [PR `#13`](https://github.com/Blueisazul/salud-publica-platform/pull/13) `3a21ca9`, **`COMPLETADA Y VERIFICADA`**)
 - **Verified**
   - Fusión de [PR `#13`](https://github.com/Blueisazul/salud-publica-platform/pull/13) en `origin/main` (`3a21ca92de044989c128dd51cbe6d744ee79e8ba`, `2026-12-15T13:42:11Z`) y auditoría post-merge documentada en [docs/audits/F5-post-merge-closure-audit.md](./docs/audits/F5-post-merge-closure-audit.md): CI post-merge backend [`49553860839`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/49553860839) (`83 passed, 2 skipped` + **`10/10` `@pytest.mark.postgis` `PASSED`** incluida `test_postgis_f5_documents_fts_unaccent_trgm_and_superseded_guards`) y CI post-merge frontend [`49553860745`](https://github.com/Blueisazul/salud-publica-platform/actions/runs/49553860745) (`eslint`, `vue-tsc`, `19/19` Vitest + `axe-core`, `vite build`).

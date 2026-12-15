@@ -66,6 +66,11 @@ function mountMap(): void {
 
     mapInstance.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
+    mapInstance.on("error", () => {
+      mapInitError.value =
+        "No fue posible cargar la capa cartográfica PMTiles en este entorno. Utiliza la vista de lista accesible.";
+    });
+
     mapInstance.on("load", () => {
       if (!mapInstance) return;
       mapInstance.addSource(SOURCE_ID, {
