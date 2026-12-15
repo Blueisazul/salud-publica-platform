@@ -83,3 +83,8 @@ staticfiles/
 
 # Artefactos crudos descargados e informes locales de staging (F3-03 — fuera del repositorio publico)
 backend/var/
+
+# Entorno Frontend Node/Vite/Vitest y artefactos cartograficos locales (F4-05 — ADR-07 / ADR-10)
+node_modules/
+coverage/
+*.pmtiles

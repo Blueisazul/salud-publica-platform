@@ -1,0 +1,95 @@
+@import "./tokens.css";
+@import "tailwindcss";
+
+/* Capa 2: Mapeo semántico único para Tailwind CSS v4 (sin duplicar tokens) */
+@theme {
+  --font-sans: "Inter", "Inter Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Colores semánticos */
+  --color-surface-base: var(--raw-white);
+  --color-surface-subtle: var(--raw-gray-50);
+  --color-surface-muted: var(--raw-gray-100);
+  --color-surface-strong: var(--raw-ink-950);
+
+  --color-text-primary: var(--raw-ink-950);
+  --color-text-secondary: var(--raw-gray-700);
+  --color-text-tertiary: var(--raw-gray-600);
+  --color-text-inverse: var(--raw-white);
+
+  --color-border-subtle: var(--raw-gray-200);
+  --color-border-strong: var(--raw-gray-500);
+
+  --color-brand-primary: var(--raw-brand-primary);
+  --color-action-primary: var(--raw-brand-primary);
+  --color-action-primary-hover: var(--raw-brand-primary-hover);
+  --color-action-primary-text: var(--raw-ink-950);
+  --color-link-default: var(--raw-cyan-ink);
+  --color-link-hover: var(--raw-cyan-ink-hover);
+  --color-focus-ring: var(--raw-cyan-ink);
+
+  --color-status-info-bg: var(--raw-blue-50);
+  --color-status-info-text: var(--raw-blue-900);
+  --color-status-info-border: var(--raw-blue-600);
+
+  --color-status-success-bg: var(--raw-green-50);
+  --color-status-success-text: var(--raw-green-900);
+  --color-status-success-border: var(--raw-green-700);
+
+  --color-status-warning-bg: var(--raw-amber-50);
+  --color-status-warning-text: var(--raw-amber-900);
+  --color-status-warning-border: var(--raw-amber-700);
+
+  --color-status-error-bg: var(--raw-red-50);
+  --color-status-error-text: var(--raw-red-900);
+  --color-status-error-border: var(--raw-red-600);
+
+  --color-status-unverified-bg: var(--raw-slate-100);
+  --color-status-unverified-text: var(--raw-slate-700);
+  --color-status-unverified-border: var(--raw-slate-500);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-text-primary);
+    background-color: var(--color-surface-base);
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  summary:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 50;
+  padding: 0.75rem 1rem;
+  background-color: var(--color-surface-strong);
+  color: var(--color-text-inverse);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.skip-link:focus {
+  left: 0.5rem;
+  top: 0.5rem;
+}
