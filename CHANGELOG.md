@@ -4,6 +4,15 @@ Este archivo registra cronológicamente los hitos relevantes del proyecto siguie
 
 ## [Unreleased]
 
+### Fase F6 — Investigación, diseño funcional y validación previa del piloto de mordedura/rabia (`2026-12-15`, `PARCIAL` — solo diseño y gobernanza; implementación `BLOQUEADA`)
+- **Added**
+  - [docs/f6/rabies-pilot-normative-research.md](./docs/f6/rabies-pilot-normative-research.md): inventario de fuentes oficiales (`RM N.° 024-2017/MINSA` / `NTS N.° 131-MINSA/2017/DGIESP`, `RM N.° 1176-2023-MINSA`, tríada preventiva MINSA, CDC Perú y `D.S. N.° 016-2024-JUS`), cadena normativa y matriz de evidencia con vigencia consolidada clasificada honestamente como `PENDIENTE DE VERIFICACIÓN`.
+  - [docs/f6/rabies-pilot-citizen-flow-and-safety.md](./docs/f6/rabies-pilot-citizen-flow-and-safety.md): flujo ciudadano no clínico (Etapas A–F) con diagrama Mermaid, reutilización del directorio F4 sin garantía de stock y catálogo de `9` excepciones/advertencias (`EXC-01`–`EXC-09`).
+  - [docs/f6/configurable-procedure-model-and-oss.md](./docs/f6/configurable-procedure-model-and-oss.md): modelo conceptual configurable (separando reglas de UI vs. decisiones clínicas prohibidas), integración con `DocumentVersion`/`Review`/`AuditEvent` de F5, evaluación OSS-first y matriz de privacidad (`Ley N.° 29733` + `D.S. N.° 016-2024-JUS`, cero persistencia de respuestas sanitarias).
+  - [docs/f6/rabies-pilot-validation-and-feasibility.md](./docs/f6/rabies-pilot-validation-and-feasibility.md): matriz de validación profesional (`5` perfiles, todos `PENDIENTE`) e informe de viabilidad (`VIABLE CON CONDICIONES — NO IMPLEMENTAR NI PUBLICAR TODAVÍA`).
+- **Note**
+  - Sin cambios de código, `0` dependencias nuevas, `0` migraciones nuevas, `0` datos personales recopilados y `SANVIA_PUBLIC_CATALOG_ENABLED = False` intacto.
+
 ### Fase F5 — Núcleo de la biblioteca documental y normativa (`2026-12-14`, `IMPLEMENTADA, PENDIENTE DE VALIDACIÓN CI / MERGE`)
 - **Added**
   - [backend/apps/documents/admin.py](./backend/apps/documents/admin.py): endurecimiento en solo lectura (`StrictlyReadOnlyGovernanceAdmin`) sobre `Document`, `DocumentVersion`, `DocumentSource` y `NormativeRelationship`, cerrando el bypass de edición directa en Django Admin.

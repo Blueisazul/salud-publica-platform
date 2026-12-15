@@ -150,7 +150,9 @@
 - **Entregables:** Interfaz de orientación ciudadana, guías de contenido con descargos claros, pruebas de accesibilidad y validación de cumplimiento de límites no médicos.
 - **Criterios de aceptación:** Ningún flujo emite diagnósticos ni recomendaciones médicas; toda orientación enlaza a fuentes oficiales verificadas; cumplimiento de criterios básicos de accesibilidad y claridad lingüística definidos en F2.
 - **Riesgos conocidos:** Interpretación errónea por parte del usuario como consejo clínico (responsabilidad sanitaria); lenguaje técnico inaccesible; exposición accidental de información personal si existen formularios abiertos.
-- **Estado inicial:** No iniciada.
+- **Estado actual:** **`PARCIAL` (`2026-12-15` — investigación, diseño funcional y validación previa del piloto de mordedura/rabia documentados; implementación y publicación `BLOQUEADA` hasta validación normativa y profesional):**
+  - *Investigación normativa, matriz de evidencia, flujo ciudadano (Etapas A–F), catálogo de advertencias (`EXC-01`–`EXC-09`), modelo conceptual configurable, análisis OSS-first, privacidad (`Ley N.° 29733` + `D.S. N.° 016-2024-JUS`), matriz de revisión profesional e informe de viabilidad (`VIABLE CON CONDICIONES`):* **`COMPLETADA Y VERIFICADA`** (documentación en [docs/f6/rabies-pilot-normative-research.md](./docs/f6/rabies-pilot-normative-research.md), [rabies-pilot-citizen-flow-and-safety.md](./docs/f6/rabies-pilot-citizen-flow-and-safety.md), [configurable-procedure-model-and-oss.md](./docs/f6/configurable-procedure-model-and-oss.md) y [rabies-pilot-validation-and-feasibility.md](./docs/f6/rabies-pilot-validation-and-feasibility.md)).
+  - *Implementación funcional y publicación del piloto:* **`BLOQUEADA`** — requiere verificación jurídica consolidada en SPIJ/El Peruano de `RM N.° 024-2017/MINSA` (`NTS N.° 131-MINSA/2017/DGIESP`) + `RM N.° 1176-2023-MINSA`, revisión profesional en los `5` dominios (médico, epidemiológico/zoonosis, normativo, legal y accesibilidad), ADR específico para el modelo configurable y autorización expresa del propietario. `SANVIA_PUBLIC_CATALOG_ENABLED = False` permanece intacto.
 
 ---
 
