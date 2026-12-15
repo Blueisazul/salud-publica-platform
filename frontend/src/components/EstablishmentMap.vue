@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import maplibregl, { type GeoJSONSource, type Map as MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { EstablishmentLocationsResponse } from "../types/establishments";
@@ -7,6 +7,10 @@ import {
   buildPmtilesStyle,
   ensurePmtilesProtocolRegistered,
   type MapAvailabilityStatus,
+  ODCBY_LICENSE_URL,
+  OSM_COPYRIGHT_URL,
+  OSM_ODBL_ATTRIBUTION,
+  PROTOMAPS_WOF_ATTRIBUTION,
   RENIPRESS_ODCBY_ATTRIBUTION,
   resolveMapAvailability,
 } from "../services/pmtilesAdapter";
@@ -27,6 +31,7 @@ const emit = defineEmits<{
 const mapContainer = ref<HTMLElement | null>(null);
 let mapInstance: MapLibreMap | null = null;
 const mapInitError = ref<string | null>(null);
+let mapLoaded = false;
 
 const availability = computed<MapAvailabilityStatus>(() =>
   resolveMapAvailability({
@@ -35,11 +40,34 @@ const availability = computed<MapAvailabilityStatus>(() =>
   }),
 );
 
+const fallbackTitle = computed(() => {
+  if (mapInitError.value) {
+    return "No se pudo cargar el mapa interactivo";
+  }
+  if (!availability.value.ready) {
+    if (availability.value.reason === "webgl_unavailable") {
+      return "Mapa no disponible sin WebGL";
+    }
+    if (availability.value.reason === "forbidden_provider") {
+      return "Fuente cartográfica no autorizada";
+    }
+  }
+  return "Capa cartográfica PMTiles no configurada";
+});
+
 const mappableCount = computed(() => props.locations?.meta.mapped_count ?? 0);
 const unmappedCount = computed(() => props.locations?.meta.unmapped_matching_count ?? 0);
 
 const SOURCE_ID = "sanvia-establishments";
 const LAYER_ID = "sanvia-establishments-points";
+
+function destroyMap(): void {
+  if (mapInstance) {
+    mapInstance.remove();
+    mapInstance = null;
+  }
+  mapLoaded = false;
+}
 
 function syncGeoJsonSource(): void {
   if (!mapInstance || !props.locations) return;
@@ -54,6 +82,7 @@ function syncGeoJsonSource(): void {
 
 function mountMap(): void {
   if (!availability.value.ready || !mapContainer.value) return;
+  destroyMap();
   try {
     ensurePmtilesProtocolRegistered();
     mapInstance = new maplibregl.Map({
@@ -66,15 +95,26 @@ function mountMap(): void {
 
     mapInstance.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
+    // Register 1x1 transparent placeholder for optional Protomaps sprite icons when running without external sprite CDN
+    mapInstance.on("styleimagemissing", (event) => {
+      if (!mapInstance || !event.id || mapInstance.hasImage(event.id)) return;
+      mapInstance.addImage(event.id, { width: 1, height: 1, data: new Uint8Array([0, 0, 0, 0]) });
+    });
+
     mapInstance.on("error", () => {
-      mapInitError.value =
-        "No fue posible cargar la capa cartográfica PMTiles en este entorno. Utiliza la vista de lista accesible.";
+      if (!mapLoaded) {
+        destroyMap();
+        mapInitError.value =
+          "No fue posible cargar la capa cartográfica PMTiles en este entorno. Utiliza la vista de lista accesible.";
+      }
     });
 
     mapInstance.on("load", () => {
       if (!mapInstance) return;
+      mapLoaded = true;
       mapInstance.addSource(SOURCE_ID, {
         type: "geojson",
+        attribution: `<a href="${ODCBY_LICENSE_URL}" target="_blank" rel="noopener noreferrer">${RENIPRESS_ODCBY_ATTRIBUTION}</a>`,
         data: {
           type: "FeatureCollection",
           features: props.locations?.features ?? [],
@@ -101,6 +141,7 @@ function mountMap(): void {
       });
     });
   } catch {
+    destroyMap();
     mapInitError.value =
       "No fue posible inicializar el lienzo cartográfico en este navegador. Utiliza la vista de lista accesible.";
   }
@@ -111,6 +152,16 @@ onMounted(() => {
 });
 
 watch(
+  availability,
+  async () => {
+    destroyMap();
+    mapInitError.value = null;
+    await nextTick();
+    mountMap();
+  },
+);
+
+watch(
   () => props.locations,
   () => {
     syncGeoJsonSource();
@@ -118,10 +169,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
-  if (mapInstance) {
-    mapInstance.remove();
-    mapInstance = null;
-  }
+  destroyMap();
 });
 </script>
 
@@ -142,11 +190,7 @@ onBeforeUnmount(() => {
     <div v-if="!availability.ready || mapInitError" class="space-y-3">
       <StatusBanner
         variant="info"
-        :title="
-          availability.reason === 'webgl_unavailable'
-            ? 'Mapa no disponible sin WebGL'
-            : 'Capa cartográfica PMTiles no configurada'
-        "
+        :title="fallbackTitle"
         :message="mapInitError || (!availability.ready ? availability.message : '')"
       />
       <div class="rounded-xl border border-dashed border-border-strong bg-surface-muted p-6 text-center text-sm text-text-secondary">
@@ -174,7 +218,24 @@ onBeforeUnmount(() => {
         class="h-96 w-full bg-surface-muted"
       />
       <p class="border-t border-border-subtle bg-surface-subtle px-3 py-1.5 text-xs text-text-tertiary">
-        Atribución cartográfica: {{ availability.attribution }}
+        Atribución cartográfica:
+        <a
+          :href="OSM_COPYRIGHT_URL"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="underline hover:text-text-primary"
+        >
+          {{ OSM_ODBL_ATTRIBUTION }}
+        </a>
+        · {{ PROTOMAPS_WOF_ATTRIBUTION }} |
+        <a
+          :href="ODCBY_LICENSE_URL"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="underline hover:text-text-primary"
+        >
+          {{ RENIPRESS_ODCBY_ATTRIBUTION }}
+        </a>
       </p>
     </div>
   </section>

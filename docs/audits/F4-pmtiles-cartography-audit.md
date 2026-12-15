@@ -51,9 +51,14 @@
 - **Pruebas ejecutadas (`frontend/`):**
   - `npm run lint` (`eslint .`): `0` errores.
   - `npm run typecheck` (`vue-tsc --noEmit`): `0` errores.
-  - `npm run test` (`vitest run`): **`5` archivos / `20/20` pruebas aprobadas** (incluye `axe-core` WCAG 2.2 AA y la nueva prueba de contrato `buildPmtilesStyle("/tiles/peru.pmtiles")` verificando `pmtiles://`, capas Protomaps v4, atribución ODbL/ODC-By y ausencia de hosts prohibidos).
-  - `npm run build` (`vite build`): compilación exitosa (`2.89 s`).
-- **Pendiente de entorno (no simulado):** inspección visual interactiva en navegador real con WebGL habilitado sirviendo `/tiles/peru.pmtiles` localmente (entorno CI/Vitest utiliza `happy-dom` sin contexto WebGL real).
+  - `npm run test` (`vitest run`): **`5` archivos / `22/22` pruebas aprobadas** (incluye `axe-core` WCAG 2.2 AA, endurecimiento de URLs `pmtilesAdapter.ts`, contrato `buildPmtilesStyle` y pruebas de componente `EstablishmentMap.vue` para error fatal, `remove()` en desmontaje y fallback sin WebGL).
+  - `npm run build` (`vite build`): compilación exitosa.
+- **Validación visual real en Chrome 159 (WebGL + HTTP `206 Partial Content`):** ejecutada mediante sesión headless real de Google Chrome `159.0.8154.58` con WebGL habilitado sobre Vite local sirviendo `/tiles/peru.pmtiles` (`HTTP 206 Partial Content`, `9` respuestas parciales, `0` solicitudes a hosts prohibidos):
+  - Renderizado inicial (`1280×800`): lienzo WebGL `1118×384`, costa del Pacífico, relieve, Amazonía, ríos, etiquetas y controles `+`/`-` visibles.
+  - Interacción de zoom (`+` × 2): renderizado vectorial nítido con localidades peruanas (`Trujillo`, `Otuzco`, `Tocache`, `Pucallpa`) y red fluvial/vial.
+  - Vista móvil (`390×844`): interfaz responsiva sin desbordamientos.
+  - Fallback por archivo faltante: banner accesible `"No se pudo cargar el mapa interactivo"` + botón `"Ir a la vista de lista"` verificados en navegador real.
+  - Revisión multiagente independiente (Subagentes A, B y C): corregidos el bypass de validación URL en `pmtilesAdapter.ts`, fuga de instancia MapLibre y título de error en `EstablishmentMap.vue`, advertencias `styleimagemissing`, escritura atómica y `--validate-only` en `build_peru_pmtiles.py`, exclusión de `*.pmtiles.provenance.json` en `.gitignore` y atribución clicable `ODbL 1.0` / `ODC-By 1.0` + `Protomaps & Who's On First` separada por fuente.
 
 ---
 

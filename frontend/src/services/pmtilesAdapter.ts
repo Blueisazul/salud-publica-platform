@@ -17,15 +17,17 @@ import { Protocol } from "pmtiles";
 export const PMTILES_MAX_SIZE_MIB = 25;
 
 export const OSM_ODBL_ATTRIBUTION = "© OpenStreetMap contributors (ODbL 1.0)";
+export const OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright";
+export const PROTOMAPS_WOF_ATTRIBUTION = "Protomaps & Who's On First (CC0 / CC-BY)";
 export const RENIPRESS_ODCBY_ATTRIBUTION = "RENIPRESS — SUSALUD vía PNDA (ODC-By 1.0)";
+export const ODCBY_LICENSE_URL = "https://opendatacommons.org/licenses/by/1-0/";
 
-const FORBIDDEN_TILE_HOSTS = [
-  "tile.openstreetmap.org",
-  "nominatim.openstreetmap.org",
-  "api.mapbox.com",
-  "maps.googleapis.com",
-  "api.maptiler.com",
-  "tiles.stadiamaps.com",
+const FORBIDDEN_TILE_DOMAINS = [
+  "openstreetmap.org",
+  "mapbox.com",
+  "googleapis.com",
+  "maptiler.com",
+  "stadiamaps.com",
 ];
 
 export type MapAvailabilityStatus =
@@ -65,18 +67,35 @@ export function validateAuthorizedPmtilesUrl(rawUrl: string | undefined | null):
     return { valid: false, normalizedUrl: null, reason: "pmtiles_unconfigured" };
   }
 
-  const lower = trimmed.toLowerCase();
-  for (const forbidden of FORBIDDEN_TILE_HOSTS) {
-    if (lower.includes(forbidden)) {
+  // Reject protocol-relative URLs (e.g. //evil.example/peru.pmtiles)
+  if (trimmed.startsWith("//")) {
+    return { valid: false, normalizedUrl: null, reason: "forbidden_provider" };
+  }
+
+  let parsed: URL;
+  const isRelativePath = trimmed.startsWith("/");
+  try {
+    parsed = isRelativePath ? new URL(trimmed, "https://sanvia.local") : new URL(trimmed);
+  } catch {
+    return { valid: false, normalizedUrl: null, reason: "forbidden_provider" };
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  if (!isRelativePath) {
+    const isLocalHttp = parsed.protocol === "http:" && (host === "localhost" || host === "127.0.0.1");
+    const isHttps = parsed.protocol === "https:";
+    if (!isHttps && !isLocalHttp) {
       return { valid: false, normalizedUrl: null, reason: "forbidden_provider" };
+    }
+
+    for (const domain of FORBIDDEN_TILE_DOMAINS) {
+      if (host === domain || host.endsWith(`.${domain}`)) {
+        return { valid: false, normalizedUrl: null, reason: "forbidden_provider" };
+      }
     }
   }
 
-  const isAllowedPath =
-    lower.endsWith(".pmtiles") &&
-    (lower.startsWith("/") || lower.startsWith("https://") || lower.startsWith("http://127.0.0.1") || lower.startsWith("http://localhost"));
-
-  if (!isAllowedPath) {
+  if (!parsed.pathname.toLowerCase().endsWith(".pmtiles")) {
     return { valid: false, normalizedUrl: null, reason: "forbidden_provider" };
   }
 
@@ -126,7 +145,7 @@ export function resolveMapAvailability(options?: {
     ready: true,
     pmtilesUrl: validation.normalizedUrl,
     reason: null,
-    attribution: `${OSM_ODBL_ATTRIBUTION} | ${RENIPRESS_ODCBY_ATTRIBUTION}`,
+    attribution: `${OSM_ODBL_ATTRIBUTION} · ${PROTOMAPS_WOF_ATTRIBUTION} | ${RENIPRESS_ODCBY_ATTRIBUTION}`,
   };
 }
 
@@ -140,13 +159,15 @@ export function ensurePmtilesProtocolRegistered(): void {
 }
 
 export function buildPmtilesStyle(pmtilesUrl: string): StyleSpecification {
+  const basemapAttributionHtml =
+    `<a href="${OSM_COPYRIGHT_URL}" target="_blank" rel="noopener noreferrer">${OSM_ODBL_ATTRIBUTION}</a> · ${PROTOMAPS_WOF_ATTRIBUTION}`;
   return {
     version: 8,
     sources: {
       protomaps: {
         type: "vector",
         url: `pmtiles://${pmtilesUrl}`,
-        attribution: `${OSM_ODBL_ATTRIBUTION} | ${RENIPRESS_ODCBY_ATTRIBUTION}`,
+        attribution: basemapAttributionHtml,
       },
     },
     layers: layers("protomaps", namedFlavor("light"), { lang: "es" }),

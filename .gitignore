@@ -88,3 +88,4 @@ backend/var/
 node_modules/
 coverage/
 *.pmtiles
+*.pmtiles.provenance.json
