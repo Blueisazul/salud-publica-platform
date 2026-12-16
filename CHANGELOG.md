@@ -4,7 +4,16 @@ Este archivo registra cronológicamente los hitos relevantes del proyecto siguie
 
 ## [Unreleased]
 
-### Mantenimiento transversal — Endurecimiento de dependencias `frontend/` (`2026-12-15`, PR #9/#10/#12 consolidadas)
+### Fase F4 — Cierre cartográfico reproducible `peru.pmtiles` (`2026-12-15`, generación, validación WebGL y revisión multiagente `COMPLETADA Y VERIFICADA`; alojamiento/publicación `PENDIENTE`)
+- **Added**
+  - [scripts/cartography/build_peru_pmtiles.py](./scripts/cartography/build_peru_pmtiles.py): generador y validador reproducible del extracto compacto `peru.pmtiles` (`<25 MiB`) sobre builds públicos Protomaps/OSM (`20261215.pmtiles`, `ODbL 1.0`, separado de RENIPRESS/IGN `ODC-By 1.0`) mediante `protomaps/go-pmtiles v1.31.2` (`BSD-3-Clause`), con escritura atómica (`os.replace`), validación SHA-256 del binario en caché, `UTF-8` en subprocesos y `--validate-only` sin sobrescribir el manifiesto de procedencia.
+  - [docs/audits/F4-pmtiles-cartography-audit.md](./docs/audits/F4-pmtiles-cartography-audit.md): auditoría cartográfica, gobernanza de licencias, evidencia de validación (`23,408,755` B = `22.3243 MiB`, `SHA-256: ce1b7671f9e244872343ceda8c48bbbe59e769cbb8a49dbdd8ea097295f3932c`, `z0–z10`, Perú completo `[-81.4, -18.4, -68.6, 0.05]`, `9` capas Protomaps v4, `5/5` teselas MVT reales), validación visual real en Chrome 159 WebGL (`HTTP 206 Partial Content`) y evaluación de alojamiento en `Cloudflare Pages` (`ADR-08`, US\$0 sin tarjeta).
+- **Changed**
+  - [frontend/src/services/pmtilesAdapter.ts](./frontend/src/services/pmtilesAdapter.ts), [frontend/src/components/EstablishmentMap.vue](./frontend/src/components/EstablishmentMap.vue), [frontend/tests/pmtilesAdapter.spec.ts](./frontend/tests/pmtilesAdapter.spec.ts) y [.gitignore](./.gitignore): endurecimiento de validación URL con `new URL(...)` (bloqueando bypasses `//`, `localhost.evil.com`, `?x=.pmtiles` y subdominios prohibidos), atribución clicable `ODbL 1.0` / `ODC-By 1.0` + `Protomaps & Who's On First` separada por fuente, limpieza `destroyMap()` en errores/desmontaje, reactividad en `availability`, manejo de `styleimagemissing`, exclusión de `*.pmtiles.provenance.json` y pruebas de componente/contrato en Vitest + `axe-core`.
+- **Note**
+  - `0` dependencias nuevas, `0` migraciones nuevas, `peru.pmtiles` no publicado ni subido a Git, `SANVIA_PUBLIC_CATALOG_ENABLED = False` intacto y `F4` continúa `PARCIAL`.
+
+### Mantenimiento transversal — Endurecimiento de dependencias `frontend/` (`2026-12-15`, PR #9/#10/#12 consolidadas en PR #17 `d0a300a`)
 - **Changed**
   - [frontend/package.json](./frontend/package.json) y [frontend/package-lock.json](./frontend/package-lock.json): actualización consolidada de `devDependencies` (`happy-dom` `^16.8.1 → ^21.0.4`, `vitest` `^3.0.5 → ^5.1.2` eliminando `tinypool@1.1.1` y actualizando `@vitest/mocker` a `5.1.2`, y ajuste de piso peer `vite` `^6.1.0 → ^6.4.6`), reduciendo las vulnerabilidades críticas en `npm audit` de `3` a `0` (`0` vulnerabilidades en dependencias de producción).
 - **Added**
