@@ -2,7 +2,7 @@
 {% block content %}
 <p><a class="button" href="{{ queue_url }}">&larr; Volver a la cola editorial</a></p>
 
-<div class="module" style="padding: 12px; margin-bottom: 16px; border-left: 4px solid #0e6b82;">
+<div class="module" role="status" style="padding: 12px; margin-bottom: 16px; border-left: 4px solid #0e6b82;">
   <strong>Compuerta de publicacion:</strong>
   <code>SANVIA_PUBLIC_CATALOG_ENABLED = {{ public_catalog_enabled }}</code> ·
   <code>is_publicly_visible = {{ establishment.is_publicly_visible }}</code>.
@@ -21,7 +21,7 @@
 {% if freshness_reports %}
   <ul>
     {% for rep in freshness_reports %}
-      <li><strong>{{ rep.resource_name }}:</strong> estado <code>{{ rep.status }}</code> · ultima captura: {{ rep.last_success_at|default:"sin captura" }} · umbral: {{ rep.threshold_days }} dias</li>
+      <li><strong>{{ rep.resource_identifier }}:</strong> estado <code>{{ rep.status }}</code> · ultima captura: {{ rep.last_content_change_at|default:rep.last_run_at|default:"sin captura" }} · umbral: {{ rep.max_stale_days }} dias</li>
     {% endfor %}
   </ul>
 {% else %}
@@ -30,7 +30,7 @@
 
 <h2>3. Ubicacion geografica y direccion</h2>
 {% if is_suspicious_geo %}
-  <div class="module" style="padding: 10px; margin-bottom: 12px; border-left: 4px solid #b45309; background: #fffbeb;">
+  <div class="module" role="alert" style="padding: 10px; margin-bottom: 12px; border-left: 4px solid #b45309; background: #fffbeb;">
     <strong>ADVERTENCIA GEOGRAFICA:</strong> las coordenadas de este establecimiento no estan verificadas o presentan senales de alerta (no mapeable, cluster sospechoso o discrepancia espacial). Nunca presentarlas como ubicacion confirmada.
   </div>
 {% endif %}
@@ -55,11 +55,13 @@
 </ul>
 
 <h2>5. Registrar decision editorial humana</h2>
-<form method="post" novalidate style="margin-bottom: 20px;">
+<form method="post" novalidate style="margin-bottom: 20px;" onsubmit="var btn=this.querySelector('button[type=submit]');if(btn){btn.disabled=true;}">
   {% csrf_token %}
   {{ form.non_field_errors }}
   {{ form.expected_editorial_status }}
+  {{ form.expected_editorial_status.errors }}
   {{ form.expected_evidence_id }}
+  {{ form.expected_evidence_id.errors }}
   <div style="margin-bottom: 10px;">
     {{ form.decision.label_tag }}<br>
     {{ form.decision }}

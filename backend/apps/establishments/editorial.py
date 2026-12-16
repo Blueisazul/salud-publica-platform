@@ -963,7 +963,10 @@ class EstablishmentEditorialService:
                 f"a {est.primary_evidence_id}. Revisa la nueva captura antes de decidir."
             )
 
-        if validation_issue is not None and validation_issue.entity_id != est.cod_ipress:
+        if validation_issue is not None and validation_issue.entity_id not in {
+            est.cod_ipress,
+            str(est.pk),
+        }:
             raise EditorialTransitionError(
                 "La incidencia de validacion no corresponde al establecimiento seleccionado."
             )
@@ -990,10 +993,17 @@ class EstablishmentEditorialService:
 
         if est.editorial_status in {
             Establishment.EditorialStatus.CAPTURADO_STAGING,
-            Establishment.EditorialStatus.PUBLICADO,
             Establishment.EditorialStatus.RETIRADO,
             Establishment.EditorialStatus.SUSTITUIDO,
-        } and decision_enum != EditorialDecision.OCULTAR_PIN:
+        }:
+            raise EditorialTransitionError(
+                f"No se permite la decision {decision_enum.value} sobre un establecimiento "
+                f"en estado {est.editorial_status}."
+            )
+        if (
+            est.editorial_status == Establishment.EditorialStatus.PUBLICADO
+            and decision_enum != EditorialDecision.OCULTAR_PIN
+        ):
             raise EditorialTransitionError(
                 f"No se permite la decision {decision_enum.value} sobre un establecimiento "
                 f"en estado {est.editorial_status}."

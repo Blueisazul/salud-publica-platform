@@ -1,6 +1,6 @@
 {% extends "admin/base_site.html" %}
 {% block content %}
-<div class="module" style="padding: 12px; margin-bottom: 16px; border-left: 4px solid #0e6b82;">
+<div class="module" role="status" style="padding: 12px; margin-bottom: 16px; border-left: 4px solid #0e6b82;">
   <strong>Compuerta de publicacion activa:</strong>
   <code>SANVIA_PUBLIC_CATALOG_ENABLED = {{ public_catalog_enabled }}</code>.
   Las decisiones editoriales en esta cola <strong>no publican</strong> establecimientos ni modifican evidencias originales.
@@ -45,17 +45,17 @@
 
 <p><strong>Total en cola filtrada:</strong> {{ total_count }} registros (pagina {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}).</p>
 
-<table style="width: 100%;">
+<table aria-label="Cola de revision editorial de establecimientos" style="width: 100%;">
   <thead>
     <tr>
-      <th>COD_IPRESS</th>
-      <th>Nombre</th>
-      <th>Estado oficial / editorial</th>
-      <th>Fuente y captura</th>
-      <th>UBIGEO</th>
-      <th>Confianza geografica</th>
-      <th>Incidencias abiertas</th>
-      <th>Accion</th>
+      <th scope="col">COD_IPRESS</th>
+      <th scope="col">Nombre</th>
+      <th scope="col">Estado oficial / editorial</th>
+      <th scope="col">Fuente y captura</th>
+      <th scope="col">UBIGEO</th>
+      <th scope="col">Confianza geografica</th>
+      <th scope="col">Incidencias abiertas</th>
+      <th scope="col">Accion</th>
     </tr>
   </thead>
   <tbody>

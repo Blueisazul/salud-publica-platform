@@ -19,7 +19,8 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import Count, OuterRef, Prefetch, Q, Subquery
+from django.db.models import CharField, Count, OuterRef, Prefetch, Q, Subquery
+from django.db.models.functions import Cast
 from django.http import HttpRequest, HttpResponse, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -74,8 +75,16 @@ class EditorialDecisionForm(forms.Form):
         max_length=1000,
         assume_scheme="https",
     )
-    expected_editorial_status = forms.CharField(required=False, widget=forms.HiddenInput())
-    expected_evidence_id = forms.IntegerField(required=False, widget=forms.HiddenInput())
+    expected_editorial_status = forms.CharField(
+        required=True,
+        widget=forms.HiddenInput(),
+        error_messages={"required": "Falta el estado editorial esperado; recarga la ficha antes de decidir."},
+    )
+    expected_evidence_id = forms.IntegerField(
+        required=True,
+        widget=forms.HiddenInput(),
+        error_messages={"required": "Falta la evidencia esperada; recarga la ficha antes de decidir."},
+    )
 
     def clean_rationale(self) -> str:
         value = (self.cleaned_data.get("rationale") or "").strip()
@@ -110,24 +119,27 @@ def _require_editorial_reviewer(request: HttpRequest) -> None:
 
 
 def _base_queue_queryset():
+    est_id_match = Q(entity_id=OuterRef("cod_ipress")) | Q(
+        entity_id=Cast(OuterRef("pk"), output_field=CharField())
+    )
     open_issues_subquery = (
         ValidationIssue.objects.filter(
+            est_id_match,
             entity_type="Establishment",
-            entity_id=OuterRef("cod_ipress"),
             status__in=[ValidationIssue.Status.ABIERTA, ValidationIssue.Status.EN_REVISION],
         )
-        .values("entity_id")
+        .values("entity_type")
         .annotate(c=Count("id"))
         .values("c")[:1]
     )
     blocking_issues_subquery = (
         ValidationIssue.objects.filter(
+            est_id_match,
             entity_type="Establishment",
-            entity_id=OuterRef("cod_ipress"),
             status__in=[ValidationIssue.Status.ABIERTA, ValidationIssue.Status.EN_REVISION],
             issue_code__in=BLOCKING_VALIDATION_ISSUE_CODES,
         )
-        .values("entity_id")
+        .values("entity_type")
         .annotate(c=Count("id"))
         .values("c")[:1]
     )
@@ -155,7 +167,7 @@ def _base_queue_queryset():
             open_issues_count=Subquery(open_issues_subquery),
             blocking_issues_count=Subquery(blocking_issues_subquery),
         )
-        .order_by("cod_ipress")
+        .order_by("cod_ipress", "pk")
     )
 
 
@@ -299,24 +311,25 @@ def editorial_review_detail_view(
 
     current_loc = est.locations.filter(is_current=True).first()
     current_addr = est.addresses.filter(is_current=True).select_related("administrative_area").first()
+    est_entity_ids = [est.cod_ipress, str(est.pk)]
     issues = list(
-        ValidationIssue.objects.filter(entity_type="Establishment", entity_id=est.cod_ipress).order_by(
+        ValidationIssue.objects.filter(entity_type="Establishment", entity_id__in=est_entity_ids).order_by(
             "-detected_at", "-id"
         )
     )
     location_ids = [str(pk) for pk in est.locations.values_list("pk", flat=True)]
     reviews = list(
         Review.objects.filter(
-            Q(entity_type="Establishment", entity_id=est.cod_ipress)
-            | Q(entity_type="GeographicLocation", entity_id__in=[est.cod_ipress, *location_ids])
+            Q(entity_type="Establishment", entity_id__in=est_entity_ids)
+            | Q(entity_type="GeographicLocation", entity_id__in=[*est_entity_ids, *location_ids])
         )
         .select_related("reviewer_user", "validation_issue")
         .order_by("-reviewed_at", "-id")
     )
     audit_events = list(
         AuditEvent.objects.filter(
-            Q(entity_type="Establishment", entity_id=est.cod_ipress)
-            | Q(entity_type="GeographicLocation", entity_id__in=[est.cod_ipress, *location_ids])
+            Q(entity_type="Establishment", entity_id__in=est_entity_ids)
+            | Q(entity_type="GeographicLocation", entity_id__in=[*est_entity_ids, *location_ids])
         )
         .select_related("review", "ingestion_run")
         .order_by("-occurred_at", "-id")[:50]

@@ -3,7 +3,8 @@
 - **Fase / Bloque:** `F7` — Actualización y administración *(primer bloque funcional: flujo administrativo de revisión editorial de establecimientos)*
 - **Fecha:** `2026-12-15`
 - **Base `origin/main`:** `e3928621208ab0d141bfc0071331c63fcc89f423`
-- **Estado del bloque:** **`IMPLEMENTADA, PENDIENTE DE VALIDACIÓN CI / MERGE`** *(pruebas locales SQLite `87/87` aprobadas; validación real PostgreSQL 17 + PostGIS 3.5 en GitHub Actions CI)*
+- **Pull Request:** [#18](https://github.com/Blueisazul/salud-publica-platform/pull/18) (`feat/f7-editorial-review-workflow` → `main`, abierta, lista para decisión humana de fusión)
+- **Estado del bloque:** **`REVISADA Y CORREGIDA, LISTA PARA DECISIÓN DE MERGE`** *(pruebas locales SQLite `88 passed, 2 skipped, 11 deselected`; migración `0005` verificada en aplicación y reversión `0005 ↔ 0004`; validación PostgreSQL 17 + PostGIS 3.5 ejecutada en GitHub Actions CI)*
 - **Estado global de `F7`:** **`PARCIAL`** *(permanecen pendientes para cierre de F7: sistema de alertas activas de frescura `DEC-14`, consola editorial de documentos y runbooks de respaldo `DEC-13`)*
 - **Estado de `F4`:** **`PARCIAL`** *(este bloque entrega la herramienta administrativa que permitirá ejecutar la revisión editorial real sobre Capa 2 cuando se aprovisione staging PostgreSQL/PostGIS)*
 - **Compuerta de publicación:** `SANVIA_PUBLIC_CATALOG_ENABLED = False` (intacta; `0` despliegues, `0` publicaciones)
@@ -41,3 +42,15 @@
 
 - El detalle de revisión muestra pasivamente el estado de `SourceFreshnessChecker` (última captura, estado y umbral en días). Un sistema completo de alertas activas/notificaciones `DEC-14` y la gestión de respaldos `DEC-13` quedan para bloques posteriores de `F7`.
 - La validación de `test_postgis_f7_editorial_review_atomic_trigger_and_hide_pin` requiere PostgreSQL 17 + PostGIS 3.5 real (ejecutada en GitHub Actions CI; omitida en SQLite local).
+
+---
+
+## 4. Hallazgos y correcciones de la revisión final independiente (PR #18)
+
+Durante la auditoría final independiente previa al merge se detectaron y corrigieron los siguientes defectos acotados con pruebas de regresión:
+
+1. **[ALTO] Renderizado silenciosamente vacío del contexto de frescura `DEC-14` (`editorial_detail.html`):** la plantilla referenciaba atributos inexistentes (`resource_name`, `last_success_at`, `threshold_days`) en `ResourceFreshnessReport`. Corregido a `resource_identifier`, `last_content_change_at|default:last_run_at` y `max_stale_days`, con aserción directa en prueba.
+2. **[MEDIO] Máquina de estados de `OCULTAR_PIN` (`editorial.py`):** se bloquea `OCULTAR_PIN` sobre estados no promovidos o terminales (`CAPTURADO_STAGING`, `RETIRADO`, `SUSTITUIDO`), conservándolo únicamente para estados editables y para ocultamiento de emergencia de pin en `PUBLICADO` sin alterar `editorial_status`.
+3. **[MEDIO] Concurrencia optimista obligatoria en formulario web (`editorial_views.py`, `editorial_detail.html`):** `expected_editorial_status` y `expected_evidence_id` pasan a `required=True` con renderizado explícito de errores para impedir que un POST omita la guardia optimista, junto con bloqueo progresivo de doble envío en el botón de envío.
+4. **[MEDIO] Consistencia `cod_ipress` / `pk` en consultas de incidencias, revisiones y auditoría (`editorial_views.py`, `editorial.py`):** la cola y el detalle ahora coinciden tanto `cod_ipress` como `str(pk)` (alineados con `EstablishmentEditorialService`), con orden determinista `("cod_ipress", "pk")` y prueba `CaptureQueriesContext` confirmando cero N+1 entre páginas de 20 y 5 registros.
+5. **[BAJO] Accesibilidad semántica en plantillas Admin (`editorial_queue.html`, `editorial_detail.html`):** incorporados `role="status"`, `role="alert"`, `aria-label` y `<th scope="col">`.

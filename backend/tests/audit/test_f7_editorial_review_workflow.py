@@ -9,7 +9,9 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -238,6 +240,16 @@ def test_f7_queue_filtering_pagination_and_detail_context():
     assert "ADVERTENCIA GEOGRAFICA" in body
     assert "COORDINATE_CLUSTER_MULTI_UBIGEO" in body
     assert "SANVIA_PUBLIC_CATALOG_ENABLED = False" in body
+    # DEC-14 freshness attributes must render real resource_identifier and threshold
+    assert "f7-renipress-csv" in body
+    assert "40 dias" in body
+
+    # Zero N+1: query count for 20 rows (page 1) must match 5 rows (page 2)
+    with CaptureQueriesContext(connection) as q_p1:
+        assert client.get(queue_url, {"page": 1}).status_code == 200
+    with CaptureQueriesContext(connection) as q_p2:
+        assert client.get(queue_url, {"page": 2}).status_code == 200
+    assert len(q_p1) == len(q_p2)
 
 
 @pytest.mark.django_db
@@ -395,3 +407,110 @@ def test_f7_atomic_rollback_on_audit_failure_and_concurrency_guard():
     c_rev.force_login(reviewer)
     non_int_resp = c_rev.get("/admin/establishments/establishment/not-an-int/editorial-review/")
     assert non_int_resp.status_code in {302, 404}
+
+
+@pytest.mark.django_db
+@pytest.mark.audit
+def test_f7_state_machine_hardening_hidden_fields_pk_issues_and_superuser_readonly():
+    reviewer = _make_user("reviewer_hardening", is_staff=True, can_review=True)
+    superuser = _make_user("super_f7_ro", is_staff=True, is_superuser=True)
+    service = EstablishmentEditorialService()
+
+    # 1. OCULTAR_PIN blocked on CAPTURADO_STAGING, RETIRADO, and SUSTITUIDO
+    for idx, blocked_status in enumerate(
+        (
+            Establishment.EditorialStatus.CAPTURADO_STAGING,
+            Establishment.EditorialStatus.RETIRADO,
+            Establishment.EditorialStatus.SUSTITUIDO,
+        ),
+        start=1,
+    ):
+        est_b, _, _ = _seed_establishment(f"0007004{idx}", editorial_status=blocked_status)
+        with pytest.raises(EditorialTransitionError, match=blocked_status):
+            service.record_editorial_decision(
+                est_b,
+                reviewer_user=reviewer,
+                decision=EditorialDecision.OCULTAR_PIN,
+                rationale=f"No debe permitir ocultar pin en estado {blocked_status}.",
+            )
+
+    # 2. OCULTAR_PIN allowed on PUBLICADO (emergency pin hiding without unpublishing),
+    #    while other decisions remain blocked on PUBLICADO
+    est_pub, _, _ = _seed_establishment(
+        "00070045",
+        editorial_status=Establishment.EditorialStatus.PUBLICADO,
+    )
+    with pytest.raises(EditorialTransitionError, match="PUBLICADO"):
+        service.record_editorial_decision(
+            est_pub,
+            reviewer_user=reviewer,
+            decision=EditorialDecision.RECHAZAR_PUBLICACION,
+            rationale="Rechazar no permitido directamente sobre PUBLICADO.",
+        )
+    hide_pub = service.record_editorial_decision(
+        est_pub,
+        reviewer_user=reviewer,
+        decision=EditorialDecision.OCULTAR_PIN,
+        rationale="Ocultar pin erroneo en establecimiento publicado.",
+    )
+    assert hide_pub.status == "APPLIED"
+    est_pub.refresh_from_db()
+    assert est_pub.editorial_status == Establishment.EditorialStatus.PUBLICADO
+    assert est_pub.locations.filter(is_current=True).first().is_mappable is False
+
+    # 3. Missing optimistic-concurrency hidden fields on web POST must fail closed with visible error
+    est_form, _, _ = _seed_establishment("00070046")
+    client = Client()
+    client.force_login(reviewer)
+    detail_url = reverse("admin:establishments_establishment_editorial_detail", args=[est_form.pk])
+    missing_hidden = client.post(
+        detail_url,
+        {
+            "decision": EditorialDecision.APROBAR_EDITORIAL.value,
+            "rationale": "Intento sin campos ocultos de concurrencia optimista.",
+        },
+    )
+    assert missing_hidden.status_code == 200
+    assert "recarga la ficha antes de decidir" in missing_hidden.content.decode("utf-8")
+    est_form.refresh_from_db()
+    assert est_form.editorial_status == Establishment.EditorialStatus.VALIDADO_TECNICAMENTE
+    assert Review.objects.filter(entity_id=est_form.cod_ipress).count() == 0
+
+    # 4. ValidationIssue keyed by str(est.pk) is visible in both queue & detail and blocks approval
+    est_pk_issue, ev_pk, _ = _seed_establishment("00070047")
+    ValidationIssue.objects.create(
+        ingestion_run=ev_pk.ingestion_run,
+        entity_type="Establishment",
+        entity_id=str(est_pk_issue.pk),
+        issue_code="DUPLICATE_COD_IPRESS",
+        severity=ValidationIssue.Severity.CRITICA,
+        description="Bloqueo referenciado por PK numerico.",
+        status=ValidationIssue.Status.ABIERTA,
+    )
+    queue_resp = client.get(
+        reverse("admin:establishments_establishment_editorial_queue"),
+        {"q": "00070047", "has_issues": "blocking"},
+    )
+    assert queue_resp.status_code == 200
+    assert queue_resp.context["total_count"] == 1
+    assert queue_resp.context["rows"][0]["blocking_issues_count"] == 1
+
+    detail_pk_resp = client.get(
+        reverse("admin:establishments_establishment_editorial_detail", args=[est_pk_issue.pk])
+    )
+    assert detail_pk_resp.status_code == 200
+    assert "DUPLICATE_COD_IPRESS" in detail_pk_resp.content.decode("utf-8")
+
+    with pytest.raises(EditorialTransitionError, match="DUPLICATE_COD_IPRESS"):
+        service.record_editorial_decision(
+            est_pk_issue,
+            reviewer_user=reviewer,
+            decision=EditorialDecision.APROBAR_EDITORIAL,
+            rationale="Intento de aprobacion con incidencia bloqueante por PK.",
+        )
+
+    # 5. Superuser still cannot bypass StrictlyReadOnlyGovernanceAdmin add/delete
+    c_super = Client()
+    c_super.force_login(superuser)
+    assert c_super.get(reverse("admin:establishments_establishment_add")).status_code == 403
+    assert c_super.get(reverse("admin:establishments_establishment_delete", args=[est_form.pk])).status_code == 403
