@@ -1308,3 +1308,139 @@ print('POSTGIS_F5_DOCUMENTS_FTS_OK')
     )
     assert proc.returncode == 0, f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
     assert "POSTGIS_F5_DOCUMENTS_FTS_OK" in proc.stdout
+
+
+@pytest.mark.postgis
+def test_postgis_f7_editorial_review_atomic_trigger_and_hide_pin():
+    """F7: verifica select_for_update, trigger append-only AuditEvent y geom_point=NULL al ocultar pin en PostgreSQL/PostGIS."""
+    url = _require_url()
+    script = """
+import os, sys, uuid
+from decimal import Decimal
+sys.path.insert(0, 'backend')
+os.environ['DJANGO_SETTINGS_MODULE'] = 'config.settings.local'
+os.environ['SANVIA_DB_ENGINE'] = 'postgresql'
+
+import django
+django.setup()
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+from django.contrib.contenttypes.models import ContentType
+from django.db import connection, transaction
+from django.utils import timezone
+
+from apps.audit.models import AuditEvent
+from apps.establishments.editorial import (
+    EditorialDecision,
+    EditorialTransitionError,
+    EstablishmentEditorialService,
+)
+from apps.establishments.models import Establishment, EstablishmentType, GeographicLocation, Organization
+from apps.ingestion.models import Evidence, IngestionRun
+from apps.sources.models import Source, SourceResource
+
+User = get_user_model()
+suffix = uuid.uuid4().hex[:6]
+cod = f'77{int(suffix, 16) % 1000000:06d}'
+
+user = User.objects.create_user(username=f'f7_pg_{suffix}', password='pw', is_staff=True)
+ct = ContentType.objects.get_for_model(Establishment)
+perm = Permission.objects.get(content_type=ct, codename='can_review_establishments')
+user.user_permissions.add(perm)
+
+source, _ = Source.objects.get_or_create(
+    code=f'F7PG-{suffix}',
+    defaults={'name': 'F7 PG Source', 'institution': 'MINSA', 'license_type': Source.LicenseType.ODC_BY, 'redistribution_allowed': True},
+)
+resource, _ = SourceResource.objects.get_or_create(
+    source=source,
+    resource_identifier=f'f7pg-{suffix}',
+    defaults={'canonical_url': 'https://example.invalid/f7.csv', 'format': SourceResource.Format.CSV},
+)
+run = IngestionRun.objects.create(source_resource=resource, extraction_method='POSTGIS_TEST')
+ev = Evidence.objects.create(
+    ingestion_run=run,
+    external_record_id=cod,
+    source_url=resource.canonical_url,
+    payload_sha256='f' * 64,
+)
+org, _ = Organization.objects.get_or_create(name=f'ORG-F7-{suffix}', defaults={'sector_type': 'PUBLICO'})
+et, _ = EstablishmentType.objects.get_or_create(category_code='I-3', defaults={'facility_type': 'CS'})
+est = Establishment.objects.create(
+    source=source,
+    origin_identifier=cod,
+    cod_ipress=cod,
+    name=f'Centro F7 PostGIS {suffix}',
+    establishment_type=et,
+    organization=org,
+    operational_status=Establishment.OperationalStatus.ACTIVO,
+    editorial_status=Establishment.EditorialStatus.VALIDADO_TECNICAMENTE,
+    is_publicly_visible=False,
+    captured_at=timezone.now(),
+    primary_evidence=ev,
+)
+loc = GeographicLocation.objects.create(
+    establishment=est,
+    raw_norte_lat=Decimal('-12.0464000'),
+    raw_este_lon=Decimal('-77.0428000'),
+    validated_lat=Decimal('-12.0464000'),
+    validated_lon=Decimal('-77.0428000'),
+    confidence_state=GeographicLocation.ConfidenceState.COINCIDENTE_CON_DISTRITO,
+    precision_level=GeographicLocation.PrecisionLevel.EXACTA,
+    is_mappable=True,
+    is_current=True,
+    captured_at=timezone.now(),
+    last_verified_at=timezone.now(),
+    evidence=ev,
+)
+
+svc = EstablishmentEditorialService()
+out1 = svc.record_editorial_decision(
+    est,
+    reviewer_user=user,
+    decision=EditorialDecision.APROBAR_EDITORIAL,
+    rationale='Aprobacion editorial en PostGIS real sin publicacion.',
+    expected_editorial_status=Establishment.EditorialStatus.VALIDADO_TECNICAMENTE,
+    expected_evidence_id=ev.pk,
+)
+est.refresh_from_db()
+assert est.editorial_status == Establishment.EditorialStatus.APROBACION_LOTE
+assert est.is_publicly_visible is False
+
+# Trigger DB trg_audit_event_append_only debe bloquear UPDATE sobre el evento creado por F7
+blocked_update = False
+try:
+    with transaction.atomic():
+        with connection.cursor() as cur:
+            cur.execute('UPDATE audit_auditevent SET actor_id = %s WHERE id = %s', ['tampered', out1.audit_event_id])
+except Exception:
+    blocked_update = True
+assert blocked_update is True
+
+# OCULTAR_PIN debe crear nueva GeographicLocation con is_mappable=False y trigger PostGIS geom_point IS NULL
+out2 = svc.record_editorial_decision(
+    est,
+    reviewer_user=user,
+    decision=EditorialDecision.OCULTAR_PIN,
+    rationale='Ocultar pin tras revision territorial en PostGIS.',
+)
+with connection.cursor() as cur:
+    cur.execute('SELECT geom_point IS NULL FROM establishments_geographiclocation WHERE id = %s', [out2.location_id])
+    assert cur.fetchone()[0] is True
+
+print('POSTGIS_F7_EDITORIAL_OK')
+"""
+    env = os.environ.copy()
+    env["SANVIA_POSTGIS_DATABASE_URL"] = url
+    env["SANVIA_DB_ENGINE"] = "postgresql"
+    proc = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=str(REPO_ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert proc.returncode == 0, f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    assert "POSTGIS_F7_EDITORIAL_OK" in proc.stdout

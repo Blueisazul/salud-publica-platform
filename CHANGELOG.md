@@ -4,6 +4,17 @@ Este archivo registra cronológicamente los hitos relevantes del proyecto siguie
 
 ## [Unreleased]
 
+### Fase F7 — Flujo administrativo de revisión editorial y auditoría humana (`2026-12-15`, `IMPLEMENTADA, PENDIENTE DE VALIDACIÓN CI / MERGE`; `F7` `PARCIAL`)
+- **Added**
+  - [backend/apps/establishments/editorial_views.py](./backend/apps/establishments/editorial_views.py), [editorial_queue.html](./backend/apps/establishments/templates/admin/establishments/editorial_queue.html) y [editorial_detail.html](./backend/apps/establishments/templates/admin/establishments/editorial_detail.html): cola administrativa paginada (`20`/página, filtros por estado editorial, confianza geográfica, incidencias y búsqueda) y vista de detalle con procedencia, frescura pasiva `DEC-14`, advertencias geográficas, incidencias, historial `Review`/`AuditEvent` y formulario CSRF de decisión editorial.
+  - [backend/apps/establishments/migrations/0005_establishment_review_permission.py](./backend/apps/establishments/migrations/0005_establishment_review_permission.py): migración aditiva de solo metadatos (`AlterModelOptions`) registrando el permiso `establishments.can_review_establishments` (conservando exactas las `17` entidades `ADR-06`).
+  - [backend/tests/audit/test_f7_editorial_review_workflow.py](./backend/tests/audit/test_f7_editorial_review_workflow.py) y 11.ª prueba PostGIS `test_postgis_f7_editorial_review_atomic_trigger_and_hide_pin` en [test_postgis_integration.py](./backend/tests/integration_postgis/test_postgis_integration.py).
+  - [docs/audits/F7-editorial-review-implementation-audit.md](./docs/audits/F7-editorial-review-implementation-audit.md): auditoría técnica y de seguridad del flujo editorial F7.
+- **Changed**
+  - [backend/apps/establishments/editorial.py](./backend/apps/establishments/editorial.py), [admin.py](./backend/apps/establishments/admin.py) y [models.py](./backend/apps/establishments/models.py): añadido `EditorialDecision` y `EstablishmentEditorialService.record_editorial_decision()` (transacción atómica fail-closed `Review` + transición + `AuditEvent`, `select_for_update`, guardia optimista contra concurrencia y prohibición estricta de autopublicación), montado en `EstablishmentAdmin.get_urls()` sin debilitar `StrictlyReadOnlyGovernanceAdmin`.
+- **Note**
+  - `0` dependencias nuevas, `SANVIA_PUBLIC_CATALOG_ENABLED = False` intacto, sin despliegue ni publicación; `F4` y `F7` permanecen `PARCIAL`.
+
 ### Fase F4 — Cierre cartográfico reproducible `peru.pmtiles` (`2026-12-15`, generación, validación WebGL y revisión multiagente `COMPLETADA Y VERIFICADA`; alojamiento/publicación `PENDIENTE`)
 - **Added**
   - [scripts/cartography/build_peru_pmtiles.py](./scripts/cartography/build_peru_pmtiles.py): generador y validador reproducible del extracto compacto `peru.pmtiles` (`<25 MiB`) sobre builds públicos Protomaps/OSM (`20261215.pmtiles`, `ODbL 1.0`, separado de RENIPRESS/IGN `ODC-By 1.0`) mediante `protomaps/go-pmtiles v1.31.2` (`BSD-3-Clause`), con escritura atómica (`os.replace`), validación SHA-256 del binario en caché, `UTF-8` en subprocesos y `--validate-only` sin sobrescribir el manifiesto de procedencia.

@@ -1,0 +1,98 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p><a class="button" href="{{ queue_url }}">&larr; Volver a la cola editorial</a></p>
+
+<div class="module" style="padding: 12px; margin-bottom: 16px; border-left: 4px solid #0e6b82;">
+  <strong>Compuerta de publicacion:</strong>
+  <code>SANVIA_PUBLIC_CATALOG_ENABLED = {{ public_catalog_enabled }}</code> ·
+  <code>is_publicly_visible = {{ establishment.is_publicly_visible }}</code>.
+  Aprobar editorialmente avanza a <code>APROBACION_LOTE</code> y <strong>nunca publica</strong> el registro.
+</div>
+
+<h2>1. Identidad y procedencia</h2>
+<table style="width: 100%; margin-bottom: 16px;">
+  <tr><th>COD_IPRESS</th><td><code>{{ establishment.cod_ipress }}</code></td><th>Nombre</th><td>{{ establishment.name }}</td></tr>
+  <tr><th>Estado oficial</th><td>{{ establishment.operational_status }}</td><th>Estado editorial</th><td><strong>{{ establishment.editorial_status }}</strong></td></tr>
+  <tr><th>Fuente</th><td>{{ establishment.source.code }} — {{ establishment.source.name }}</td><th>Fecha de captura</th><td>{{ establishment.captured_at }}</td></tr>
+  <tr><th>Evidencia primaria</th><td>#{{ establishment.primary_evidence_id }} · SHA-256: <code>{{ establishment.primary_evidence.payload_sha256 }}</code></td><th>Ejecucion</th><td>IngestionRun #{{ establishment.primary_evidence.ingestion_run_id }} ({{ establishment.primary_evidence.ingestion_run.run_status }})</td></tr>
+</table>
+
+<h2>2. Frescura de la fuente (contexto DEC-14)</h2>
+{% if freshness_reports %}
+  <ul>
+    {% for rep in freshness_reports %}
+      <li><strong>{{ rep.resource_name }}:</strong> estado <code>{{ rep.status }}</code> · ultima captura: {{ rep.last_success_at|default:"sin captura" }} · umbral: {{ rep.threshold_days }} dias</li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p>Sin recursos activos con metrica de frescura disponible para esta fuente.</p>
+{% endif %}
+
+<h2>3. Ubicacion geografica y direccion</h2>
+{% if is_suspicious_geo %}
+  <div class="module" style="padding: 10px; margin-bottom: 12px; border-left: 4px solid #b45309; background: #fffbeb;">
+    <strong>ADVERTENCIA GEOGRAFICA:</strong> las coordenadas de este establecimiento no estan verificadas o presentan senales de alerta (no mapeable, cluster sospechoso o discrepancia espacial). Nunca presentarlas como ubicacion confirmada.
+  </div>
+{% endif %}
+<table style="width: 100%; margin-bottom: 16px;">
+  <tr><th>Direccion</th><td>{% if current_address %}{{ current_address.address_normalized|default:current_address.address_raw|default:"—" }}{% else %}—{% endif %}</td><th>UBIGEO</th><td>{% if current_address %}{{ current_address.ubigeo_raw|default:"—" }}{% else %}—{% endif %}</td></tr>
+  {% if current_location %}
+    <tr><th>Coordenadas originales (NORTE/ESTE)</th><td>{{ current_location.raw_norte_lat|default:"—" }}, {{ current_location.raw_este_lon|default:"—" }}</td><th>Coordenadas validadas</th><td>{{ current_location.validated_lat|default:"—" }}, {{ current_location.validated_lon|default:"—" }}</td></tr>
+    <tr><th>Confianza geografica</th><td>{{ current_location.confidence_state }} (mapeable: {{ current_location.is_mappable }})</td><th>Corroboracion espacial</th><td>{{ current_location.corroboration_result }} (UBIGEO: {{ current_location.corroboration_matched_ubigeo|default:"—" }})</td></tr>
+    <tr><th>Cluster</th><td>size={{ current_location.cluster_size }} · crosses_ubigeo={{ current_location.crosses_ubigeo }}</td><th>Ultima verificacion</th><td>{{ current_location.last_verified_at|default:"—" }}</td></tr>
+  {% else %}
+    <tr><td colspan="4">Sin registro geografico asociado.</td></tr>
+  {% endif %}
+</table>
+
+<h2>4. Incidencias de validacion ({{ issues|length }})</h2>
+<ul>
+  {% for issue in issues %}
+    <li><code>[{{ issue.severity }}]</code> <strong>{{ issue.issue_code }}</strong> ({{ issue.status }}) — {{ issue.description }}</li>
+  {% empty %}
+    <li>Sin incidencias registradas.</li>
+  {% endfor %}
+</ul>
+
+<h2>5. Registrar decision editorial humana</h2>
+<form method="post" novalidate style="margin-bottom: 20px;">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {{ form.expected_editorial_status }}
+  {{ form.expected_evidence_id }}
+  <div style="margin-bottom: 10px;">
+    {{ form.decision.label_tag }}<br>
+    {{ form.decision }}
+    {{ form.decision.errors }}
+  </div>
+  <div style="margin-bottom: 10px;">
+    {{ form.rationale.label_tag }}<br>
+    {{ form.rationale }}
+    {{ form.rationale.errors }}
+  </div>
+  <div style="margin-bottom: 10px;">
+    {{ form.supporting_source_url.label_tag }}<br>
+    {{ form.supporting_source_url }}
+    {{ form.supporting_source_url.errors }}
+  </div>
+  <button type="submit" class="button default">Registrar decision auditada</button>
+</form>
+
+<h2>6. Historial de revisiones ({{ reviews|length }})</h2>
+<ul>
+  {% for rev in reviews %}
+    <li><strong>{{ rev.reviewed_at|date:"Y-m-d H:i" }}</strong> · {{ rev.reviewer_user.username|default:"—" }} · <code>{{ rev.action }}</code> — {{ rev.rationale }}</li>
+  {% empty %}
+    <li>Sin revisiones previas.</li>
+  {% endfor %}
+</ul>
+
+<h2>7. Eventos de auditoria ({{ audit_events|length }})</h2>
+<ul>
+  {% for ev in audit_events %}
+    <li><strong>{{ ev.occurred_at|date:"Y-m-d H:i" }}</strong> · <code>{{ ev.event_type }}</code> · actor: {{ ev.actor_id }}</li>
+  {% empty %}
+    <li>Sin eventos de auditoria.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

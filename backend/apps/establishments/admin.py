@@ -14,9 +14,11 @@ Cierra el bypass detectado en F4-01:
 from __future__ import annotations
 
 from django.contrib import admin
+from django.urls import path
 
 from apps.audit.admin import StrictlyReadOnlyGovernanceAdmin
 
+from .editorial_views import editorial_review_detail_view, editorial_review_queue_view
 from .models import (
     Address,
     AdministrativeArea,
@@ -70,6 +72,23 @@ class EstablishmentAdmin(StrictlyReadOnlyGovernanceAdmin):
     )
     list_filter = ("operational_status", "editorial_status", "is_publicly_visible", "source")
     search_fields = ("cod_ipress", "name", "origin_identifier")
+
+    def get_urls(self):
+        custom_urls = [
+            path(
+                "editorial-queue/",
+                self.admin_site.admin_view(lambda request: editorial_review_queue_view(self, request)),
+                name="establishments_establishment_editorial_queue",
+            ),
+            path(
+                "<int:object_id>/editorial-review/",
+                self.admin_site.admin_view(
+                    lambda request, object_id: editorial_review_detail_view(self, request, object_id)
+                ),
+                name="establishments_establishment_editorial_detail",
+            ),
+        ]
+        return custom_urls + super().get_urls()
 
 
 @admin.register(Address)
