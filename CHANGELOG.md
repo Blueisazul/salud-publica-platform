@@ -13,6 +13,12 @@ Este archivo registra cronológicamente los hitos relevantes del proyecto siguie
 - **Note**
   - `0` dependencias nuevas, `0` migraciones nuevas, `peru.pmtiles` no publicado ni subido a Git, `SANVIA_PUBLIC_CATALOG_ENABLED = False` intacto y `F4` continúa `PARCIAL`.
 
+### Mantenimiento transversal — Endurecimiento de dependencias `frontend/` (`2026-12-15`, PR #9/#10/#12 consolidadas en PR #17 `d0a300a`)
+- **Changed**
+  - [frontend/package.json](./frontend/package.json) y [frontend/package-lock.json](./frontend/package-lock.json): actualización consolidada de `devDependencies` (`happy-dom` `^16.8.1 → ^21.0.4`, `vitest` `^3.0.5 → ^5.1.2` eliminando `tinypool@1.1.1` y actualizando `@vitest/mocker` a `5.1.2`, y ajuste de piso peer `vite` `^6.1.0 → ^6.4.6`), reduciendo las vulnerabilidades críticas en `npm audit` de `3` a `0` (`0` vulnerabilidades en dependencias de producción).
+- **Added**
+  - [docs/audits/frontend-dependency-hardening-audit.md](./docs/audits/frontend-dependency-hardening-audit.md): auditoría multiagente, matriz comparativa de PR #9/#10/#12, verificación experimental (`npm ci`, `lint`, `typecheck`, `19/19` Vitest + `axe-core`, `vite build`) y registro de riesgos residuales moderados en `devDependencies`.
+
 ### Fase F6 — Investigación, consolidación normativa, validación profesional, privacidad y borrador `ADR-12` (`2026-12-15`, `PARCIAL` — solo diseño y gobernanza; implementación `BLOQUEADA`)
 - **Added**
   - [docs/f6/rabies-pilot-normative-research.md](./docs/f6/rabies-pilot-normative-research.md): inventario de fuentes oficiales (`RM N.° 024-2017/MINSA` / `NTS N.° 131-MINSA/2017/DGIESP`, `RM N.° 1176-2023-MINSA`, tríada preventiva MINSA, CDC Perú y `D.S. N.° 016-2024-JUS`), cadena normativa, matriz de evidencia, matriz de concordancia normativa de `9` columnas (§1B) e informe de fuentes inaccesibles/limitaciones HTTP de SPIJ, El Peruano y Gob.pe (§1C), con vigencia consolidada clasificada honestamente como `PENDIENTE DE VERIFICACIÓN`.
