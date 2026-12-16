@@ -1,0 +1,99 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="module" role="status" style="padding: 12px; margin-bottom: 16px; border-left: 4px solid #0e6b82;">
+  <strong>Compuerta de publicacion activa:</strong>
+  <code>SANVIA_PUBLIC_CATALOG_ENABLED = {{ public_catalog_enabled }}</code>.
+  Las decisiones editoriales en esta cola <strong>no publican</strong> establecimientos ni modifican evidencias originales.
+</div>
+
+<form method="get" style="margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: end;">
+  <div>
+    <label for="id_q"><strong>Buscar (IPRESS o nombre):</strong></label><br>
+    <input id="id_q" type="text" name="q" value="{{ query }}" placeholder="Ej. 00000101 o Hospital">
+  </div>
+  <div>
+    <label for="id_editorial_status"><strong>Estado editorial:</strong></label><br>
+    <select id="id_editorial_status" name="editorial_status">
+      <option value="PENDING" {% if editorial_status == "PENDING" %}selected{% endif %}>Pendientes de revision</option>
+      <option value="ALL" {% if editorial_status == "ALL" %}selected{% endif %}>Todos</option>
+      {% for code, label in editorial_status_choices %}
+        <option value="{{ code }}" {% if editorial_status == code %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="id_confidence_state"><strong>Confianza geografica:</strong></label><br>
+    <select id="id_confidence_state" name="confidence_state">
+      <option value="">Todas</option>
+      {% for code, label in confidence_state_choices %}
+        <option value="{{ code }}" {% if confidence_state == code %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="id_has_issues"><strong>Incidencias:</strong></label><br>
+    <select id="id_has_issues" name="has_issues">
+      <option value="">Todas</option>
+      <option value="open" {% if has_issues == "open" %}selected{% endif %}>Con incidencias abiertas</option>
+      <option value="blocking" {% if has_issues == "blocking" %}selected{% endif %}>Con bloqueantes abiertas</option>
+    </select>
+  </div>
+  <div>
+    <button type="submit" class="button default">Filtrar</button>
+  </div>
+</form>
+
+<p><strong>Total en cola filtrada:</strong> {{ total_count }} registros (pagina {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}).</p>
+
+<table aria-label="Cola de revision editorial de establecimientos" style="width: 100%;">
+  <thead>
+    <tr>
+      <th scope="col">COD_IPRESS</th>
+      <th scope="col">Nombre</th>
+      <th scope="col">Estado oficial / editorial</th>
+      <th scope="col">Fuente y captura</th>
+      <th scope="col">UBIGEO</th>
+      <th scope="col">Confianza geografica</th>
+      <th scope="col">Incidencias abiertas</th>
+      <th scope="col">Accion</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+      <tr>
+        <td><code>{{ row.establishment.cod_ipress }}</code></td>
+        <td>{{ row.establishment.name }}</td>
+        <td>{{ row.establishment.operational_status }} / <strong>{{ row.establishment.editorial_status }}</strong></td>
+        <td>{{ row.establishment.source.code }} ({{ row.establishment.captured_at|date:"Y-m-d" }})</td>
+        <td>{% if row.address %}{{ row.address.ubigeo_raw|default:"—" }}{% else %}—{% endif %}</td>
+        <td>
+          {% if row.location %}
+            {{ row.location.confidence_state }} ({{ row.location.corroboration_result }})
+            {% if row.is_suspicious_geo %}
+              <strong style="color: #b45309;">[ADVERTENCIA]</strong>
+            {% endif %}
+          {% else %}
+            Sin ubicacion
+          {% endif %}
+        </td>
+        <td>{{ row.open_issues_count }} (bloqueantes: {{ row.blocking_issues_count }})</td>
+        <td><a class="button" href="{{ row.detail_url }}">Revisar</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="8">No hay establecimientos que coincidan con los filtros actuales.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if page_obj.has_other_pages %}
+  <div style="margin-top: 14px;">
+    {% if page_obj.has_previous %}
+      <a class="button" href="?page={{ page_obj.previous_page_number }}&editorial_status={{ editorial_status|urlencode }}&confidence_state={{ confidence_state|urlencode }}&has_issues={{ has_issues|urlencode }}&q={{ query|urlencode }}">Anterior</a>
+    {% endif %}
+    <span style="margin: 0 8px;">Pagina {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+      <a class="button" href="?page={{ page_obj.next_page_number }}&editorial_status={{ editorial_status|urlencode }}&confidence_state={{ confidence_state|urlencode }}&has_issues={{ has_issues|urlencode }}&q={{ query|urlencode }}">Siguiente</a>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

@@ -166,7 +166,9 @@
 - **Entregables:** Flujos administrativos y de publicación con control de permisos, bitácora de auditoría, alertas de frescura de datos y procedimientos documentados de mantenimiento.
 - **Criterios de aceptación:** Separación clara entre datos en borrador/revisión y datos publicados; registro auditable de aprobaciones y ediciones; detección automatizada de fuentes desactualizadas o rotas.
 - **Riesgos conocidos:** Acumulación de deuda operativa en revisión manual; vulnerabilidades de autenticación/autorización en interfaces administrativas; pérdida de historial ante actualizaciones destructivas.
-- **Estado inicial:** No iniciada.
+- **Estado actual:** **`PARCIAL` (`2026-12-15` — primer bloque funcional de revisión editorial de establecimientos implementado, pendiente de validación CI y fusión):**
+  - *Flujo administrativo de revisión editorial y auditoría humana (`F7`, [docs/audits/F7-editorial-review-implementation-audit.md](./docs/audits/F7-editorial-review-implementation-audit.md)):* **`IMPLEMENTADA, PENDIENTE DE VALIDACIÓN CI / MERGE`** — cola administrativa paginada y detalle con procedencia, frescura `DEC-14`, incidencias, advertencias geográficas e historial en `EstablishmentAdmin` (`editorial-queue/`, `<pk>/editorial-review/`), permiso específico `establishments.can_review_establishments` (migración de metadatos `0005`), método atómico `EstablishmentEditorialService.record_editorial_decision()` (`select_for_update`, guardia optimista, `Review` + `AuditEvent` fail-closed, `0` autopublicación) y suite de pruebas funcionales/seguridad/integridad/PostGIS (`0` dependencias nuevas, `StrictlyReadOnlyGovernanceAdmin` intacto, `SANVIA_PUBLIC_CATALOG_ENABLED = False`).
+  - *Pendiente para cierre de `F7` (`PENDIENTE`):* alertas activas de frescura/fallos de ingesta (`DEC-14`), consola editorial de documentos y procedimientos documentados de respaldo/mantenimiento (`DEC-13`).
 
 ---
 

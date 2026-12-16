@@ -26,7 +26,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
+from enum import StrEnum
 from typing import Any, Callable
+from urllib.parse import urlparse
 
 from django.conf import settings
 from django.db import transaction
@@ -60,6 +62,21 @@ class EditorialTransitionError(EditorialServiceError, ValueError):
 
 class PublicationDisabledError(EditorialServiceError, PermissionError):
     """Lanzado cuando se intenta publicar mientras SANVIA_PUBLIC_CATALOG_ENABLED=False."""
+
+
+EDITORIAL_REVIEW_PERMISSION = "establishments.can_review_establishments"
+EDITORIAL_RATIONALE_MIN_LENGTH = 5
+EDITORIAL_RATIONALE_MAX_LENGTH = 2000
+
+
+class EditorialDecision(StrEnum):
+    """Decisiones editoriales humanas permitidas en el flujo F7 (sin autopublicacion)."""
+
+    APROBAR_EDITORIAL = "APROBAR_EDITORIAL"
+    REQUIERE_CORRECCION = "REQUIERE_CORRECCION"
+    REQUIERE_EVIDENCIA = "REQUIERE_EVIDENCIA"
+    RECHAZAR_PUBLICACION = "RECHAZAR_PUBLICACION"
+    OCULTAR_PIN = "OCULTAR_PIN"
 
 
 EDITORIAL_REVERTIBLE_EVENTS: tuple[str, ...] = (
@@ -869,4 +886,261 @@ class EstablishmentEditorialService:
             authorized_by_user_id=review.reviewer_user_id,
             audit_event_id=audit.pk,
             location_id=restored_loc.pk if restored_loc else None,
+        )
+
+    @transaction.atomic
+    def record_editorial_decision(
+        self,
+        establishment: Establishment,
+        *,
+        reviewer_user: Any,
+        decision: EditorialDecision | str,
+        rationale: str,
+        supporting_source_url: str = "",
+        validation_issue: ValidationIssue | None = None,
+        expected_editorial_status: str | None = None,
+        expected_evidence_id: int | None = None,
+        before_commit_hook: Callable[[], None] | None = None,
+    ) -> EditorialOperationOutcome:
+        """Registra atomicamente Review + transicion editorial + AuditEvent (F7).
+
+        Garantias obligatorias:
+        - Exige usuario activo, staff y con permiso `establishments.can_review_establishments`.
+        - Bloquea fila con `select_for_update()` y valida `expected_editorial_status` /
+          `expected_evidence_id` contra concurrencia o pestanas obsoletas.
+        - Nunca publica ni establece `is_publicly_visible=True` ni `editorial_status=PUBLICADO`.
+        - Nunca altera `Evidence` ni elimina historial previo.
+        - Si falla `AuditEvent` o `before_commit_hook`, revierte toda la transaccion
+          (cero `Review` huerfanas).
+        """
+        if (
+            reviewer_user is None
+            or not getattr(reviewer_user, "pk", None)
+            or not getattr(reviewer_user, "is_active", False)
+            or not getattr(reviewer_user, "is_staff", False)
+            or not reviewer_user.has_perm(EDITORIAL_REVIEW_PERMISSION)
+        ):
+            raise EditorialAuthorizationError(
+                "El usuario no cuenta con el permiso administrativo requerido "
+                f"({EDITORIAL_REVIEW_PERMISSION}) para registrar decisiones editoriales."
+            )
+
+        try:
+            decision_enum = EditorialDecision(str(decision).strip())
+        except ValueError as exc:
+            raise EditorialTransitionError(f"Decision editorial no permitida: {decision!r}.") from exc
+
+        cleaned_rationale = (rationale or "").strip()
+        if len(cleaned_rationale) < EDITORIAL_RATIONALE_MIN_LENGTH:
+            raise EditorialTransitionError(
+                f"La justificacion editorial es obligatoria (minimo {EDITORIAL_RATIONALE_MIN_LENGTH} caracteres)."
+            )
+        if len(cleaned_rationale) > EDITORIAL_RATIONALE_MAX_LENGTH:
+            raise EditorialTransitionError(
+                f"La justificacion editorial excede el maximo permitido ({EDITORIAL_RATIONALE_MAX_LENGTH} caracteres)."
+            )
+
+        cleaned_url = (supporting_source_url or "").strip()
+        if cleaned_url:
+            parsed = urlparse(cleaned_url)
+            if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                raise EditorialTransitionError(
+                    "La URL de respaldo debe usar esquema http:// o https:// valido."
+                )
+
+        est = Establishment.objects.select_for_update().select_related(
+            "primary_evidence", "primary_evidence__ingestion_run"
+        ).get(pk=establishment.pk)
+
+        if expected_editorial_status and est.editorial_status != expected_editorial_status:
+            raise EditorialTransitionError(
+                f"Conflicto de concurrencia: el estado editorial actual ({est.editorial_status}) "
+                f"difiere del esperado ({expected_editorial_status}). Recarga la ficha antes de decidir."
+            )
+        if expected_evidence_id is not None and est.primary_evidence_id != expected_evidence_id:
+            raise EditorialTransitionError(
+                f"Conflicto de evidencia: la evidencia primaria cambio de {expected_evidence_id} "
+                f"a {est.primary_evidence_id}. Revisa la nueva captura antes de decidir."
+            )
+
+        if validation_issue is not None and validation_issue.entity_id not in {
+            est.cod_ipress,
+            str(est.pk),
+        }:
+            raise EditorialTransitionError(
+                "La incidencia de validacion no corresponde al establecimiento seleccionado."
+            )
+
+        current_loc = est.locations.filter(is_current=True).first()
+        before_snap = _snapshot_establishment_editorial(est, current_loc)
+        requested_by = f"admin:{reviewer_user.get_username()}"
+        now = timezone.now()
+
+        review_action_map = {
+            EditorialDecision.APROBAR_EDITORIAL: Review.Action.APROBAR,
+            EditorialDecision.REQUIERE_CORRECCION: Review.Action.RECHAZAR,
+            EditorialDecision.REQUIERE_EVIDENCIA: Review.Action.RECHAZAR,
+            EditorialDecision.RECHAZAR_PUBLICACION: Review.Action.RETIRAR,
+            EditorialDecision.OCULTAR_PIN: Review.Action.OCULTAR_PIN,
+        }
+        event_type_map = {
+            EditorialDecision.APROBAR_EDITORIAL: "ESTABLISHMENT_AUTHORIZED_FOR_PUBLICATION",
+            EditorialDecision.REQUIERE_CORRECCION: "ESTABLISHMENT_EDITORIAL_CORRECTION_REQUESTED",
+            EditorialDecision.REQUIERE_EVIDENCIA: "ESTABLISHMENT_EDITORIAL_EVIDENCE_REQUESTED",
+            EditorialDecision.RECHAZAR_PUBLICACION: "ESTABLISHMENT_EDITORIAL_REJECTED",
+            EditorialDecision.OCULTAR_PIN: "LOCATION_PIN_HIDDEN",
+        }
+
+        if est.editorial_status in {
+            Establishment.EditorialStatus.CAPTURADO_STAGING,
+            Establishment.EditorialStatus.RETIRADO,
+            Establishment.EditorialStatus.SUSTITUIDO,
+        }:
+            raise EditorialTransitionError(
+                f"No se permite la decision {decision_enum.value} sobre un establecimiento "
+                f"en estado {est.editorial_status}."
+            )
+        if (
+            est.editorial_status == Establishment.EditorialStatus.PUBLICADO
+            and decision_enum != EditorialDecision.OCULTAR_PIN
+        ):
+            raise EditorialTransitionError(
+                f"No se permite la decision {decision_enum.value} sobre un establecimiento "
+                f"en estado {est.editorial_status}."
+            )
+
+        new_loc = current_loc
+
+        if decision_enum == EditorialDecision.APROBAR_EDITORIAL:
+            if est.editorial_status == Establishment.EditorialStatus.APROBACION_LOTE:
+                raise EditorialTransitionError(
+                    f"El establecimiento {est.cod_ipress} ya cuenta con aprobacion editorial vigente (APROBACION_LOTE)."
+                )
+            if est.operational_status != Establishment.OperationalStatus.ACTIVO:
+                raise EditorialTransitionError(
+                    f"Solo establecimientos ACTIVO pueden recibir aprobacion editorial (actual: {est.operational_status})."
+                )
+            blocking = ValidationIssue.objects.filter(
+                entity_type="Establishment",
+                entity_id__in=[est.cod_ipress, str(est.pk)],
+                status__in=[ValidationIssue.Status.ABIERTA, ValidationIssue.Status.EN_REVISION],
+                issue_code__in=BLOCKING_VALIDATION_ISSUE_CODES,
+            )
+            if blocking.exists():
+                codes = sorted(set(blocking.values_list("issue_code", flat=True)))
+                raise EditorialTransitionError(
+                    f"Existen incidencias bloqueantes abiertas que impiden la aprobacion editorial: {codes}."
+                )
+            est.editorial_status = Establishment.EditorialStatus.APROBACION_LOTE
+            est.is_publicly_visible = False
+            est.last_verified_at = now
+            est.save()
+
+        elif decision_enum in {
+            EditorialDecision.REQUIERE_CORRECCION,
+            EditorialDecision.REQUIERE_EVIDENCIA,
+        }:
+            est.editorial_status = Establishment.EditorialStatus.EN_REVISION_MANUAL
+            est.is_publicly_visible = False
+            est.save()
+
+        elif decision_enum == EditorialDecision.RECHAZAR_PUBLICACION:
+            est.editorial_status = Establishment.EditorialStatus.RETIRADO
+            est.is_publicly_visible = False
+            est.save()
+
+        elif decision_enum == EditorialDecision.OCULTAR_PIN:
+            if current_loc is None:
+                raise EditorialTransitionError(
+                    f"El establecimiento {est.cod_ipress} no tiene ubicacion geografica actual para ocultar pin."
+                )
+            if not current_loc.is_mappable:
+                raise EditorialTransitionError(
+                    f"El establecimiento {est.cod_ipress} ya tiene el pin oculto (is_mappable=False)."
+                )
+            est.locations.filter(is_current=True).update(is_current=False)
+            new_loc = GeographicLocation.objects.create(
+                establishment=est,
+                raw_norte_lat=current_loc.raw_norte_lat,
+                raw_este_lon=current_loc.raw_este_lon,
+                validated_lat=None,
+                validated_lon=None,
+                confidence_state=GeographicLocation.ConfidenceState.INCONSISTENCIA_TERRITORIAL,
+                precision_level=GeographicLocation.PrecisionLevel.NINGUNA,
+                cluster_id=current_loc.cluster_id,
+                cluster_size=current_loc.cluster_size,
+                crosses_ubigeo=current_loc.crosses_ubigeo,
+                distance_to_declared_dept_km=current_loc.distance_to_declared_dept_km,
+                corroboration_source=current_loc.corroboration_source,
+                corroboration_polygon_version=current_loc.corroboration_polygon_version,
+                corroboration_declared_ubigeo=current_loc.corroboration_declared_ubigeo,
+                corroboration_matched_ubigeo=current_loc.corroboration_matched_ubigeo,
+                corroboration_method=current_loc.corroboration_method,
+                corroboration_result=current_loc.corroboration_result,
+                corroboration_checked_at=current_loc.corroboration_checked_at,
+                is_mappable=False,
+                is_current=True,
+                captured_at=current_loc.captured_at,
+                last_verified_at=now,
+                evidence=current_loc.evidence,
+            )
+
+        review = Review.objects.create(
+            reviewer_user=reviewer_user,
+            entity_type="GeographicLocation" if decision_enum == EditorialDecision.OCULTAR_PIN else "Establishment",
+            entity_id=(
+                str(current_loc.pk)
+                if decision_enum == EditorialDecision.OCULTAR_PIN and current_loc is not None
+                else est.cod_ipress
+            ),
+            validation_issue=validation_issue,
+            action=review_action_map[decision_enum],
+            rationale=cleaned_rationale,
+            supporting_source_url=cleaned_url,
+            reviewed_at=now,
+        )
+
+        if validation_issue is not None:
+            if decision_enum == EditorialDecision.APROBAR_EDITORIAL:
+                validation_issue.status = ValidationIssue.Status.RESUELTA
+            elif decision_enum in {
+                EditorialDecision.REQUIERE_CORRECCION,
+                EditorialDecision.REQUIERE_EVIDENCIA,
+            }:
+                validation_issue.status = ValidationIssue.Status.EN_REVISION
+            validation_issue.save(update_fields=["status"])
+
+        if before_commit_hook is not None:
+            before_commit_hook()
+
+        after_snap = _snapshot_establishment_editorial(est, new_loc)
+        audit = AuditEvent.objects.create(
+            actor_type=AuditEvent.ActorType.ADMIN_USER,
+            actor_id=self._actor_label(review, requested_by),
+            entity_type=review.entity_type,
+            entity_id=est.cod_ipress,
+            event_type=event_type_map[decision_enum],
+            diff_before_json=before_snap,
+            diff_after_json={
+                **after_snap,
+                "decision": decision_enum.value,
+                "review_action": review.action,
+                "review_rationale": cleaned_rationale,
+                "supporting_source_url": cleaned_url,
+                "requested_by": requested_by,
+                "public_catalog_enabled": bool(getattr(settings, "SANVIA_PUBLIC_CATALOG_ENABLED", False)),
+                "evidences_modified": 0,
+            },
+            ingestion_run=est.primary_evidence.ingestion_run,
+            review=review,
+        )
+        return EditorialOperationOutcome(
+            entity_type=review.entity_type,
+            entity_id=est.cod_ipress,
+            operation=decision_enum.value,
+            status="APPLIED",
+            review_id=review.pk,
+            authorized_by_user_id=reviewer_user.pk,
+            audit_event_id=audit.pk,
+            location_id=new_loc.pk if new_loc else None,
         )

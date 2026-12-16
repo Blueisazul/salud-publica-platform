@@ -237,6 +237,12 @@ class Establishment(models.Model):
                 name="idx_est_visibility_status",
             )
         ]
+        permissions = [
+            (
+                "can_review_establishments",
+                "Puede revisar y registrar decisiones editoriales de establecimientos",
+            ),
+        ]
         verbose_name = "Establecimiento"
         verbose_name_plural = "Establecimientos"
 
