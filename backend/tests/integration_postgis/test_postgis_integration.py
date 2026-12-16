@@ -1366,7 +1366,7 @@ ev = Evidence.objects.create(
     payload_sha256='f' * 64,
 )
 org, _ = Organization.objects.get_or_create(name=f'ORG-F7-{suffix}', defaults={'sector_type': 'PUBLICO'})
-et, _ = EstablishmentType.objects.get_or_create(category_code='I-3', defaults={'facility_type': 'CS'})
+et = EstablishmentType.objects.create(category_code='I-3', facility_type=f'CS-F7-{suffix}')
 est = Establishment.objects.create(
     source=source,
     origin_identifier=cod,
